@@ -61,7 +61,14 @@ export function HourlyTrendChart({ hours }: { hours: WeatherHourly[] }) {
             }}
             labelStyle={{ color: 'hsl(210 20% 70%)' }}
           />
-          <Bar yAxisId="rain" dataKey="rain" name="Rain %" fill="#38bdf8" opacity={0.3} radius={[3, 3, 0, 0]} />
+          <Bar
+            yAxisId="rain"
+            dataKey="rain"
+            name="Rain %"
+            fill="#38bdf8"
+            opacity={0.3}
+            radius={[3, 3, 0, 0]}
+          />
           {nightSpans.map((span) => (
             <ReferenceArea
               key={span.start}

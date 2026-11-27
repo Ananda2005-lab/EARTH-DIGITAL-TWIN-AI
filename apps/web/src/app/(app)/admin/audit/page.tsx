@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · Audit Log',
@@ -29,7 +30,7 @@ async function loadAudit(
 > {
   const page = Number.parseInt(searchParams.page ?? '1', 10) || 1;
   try {
-    const result = await api<PaginatedResult<AuditLogEntry>>('/admin/audit', {
+    const result = await serverApi<PaginatedResult<AuditLogEntry>>('/admin/audit', {
       query: { page, pageSize: 20 },
     });
     return { ok: true, result };

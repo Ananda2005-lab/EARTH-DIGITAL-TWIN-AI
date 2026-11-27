@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
+import { MarkdownBlock } from '@/components/ui/markdown-block';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { api, ApiError, describeError } from '@/lib/api/client';
 import { cn, createId } from '@/lib/utils';
@@ -236,7 +237,11 @@ function MessageBubble({ message }: { message: DisplayMessage }) {
             Couldn&apos;t reach the assistant
           </span>
         ) : null}
-        <p className="whitespace-pre-wrap">{message.content}</p>
+        {isUser || message.error ? (
+          <p className="whitespace-pre-wrap">{message.content}</p>
+        ) : (
+          <MarkdownBlock content={message.content} />
+        )}
       </div>
     </div>
   );

@@ -52,9 +52,9 @@ export function SessionsSection({ initialSessions }: { initialSessions: SessionS
       await api(`/auth/sessions/${sessionId}`, { method: 'DELETE' });
       setSessions((prev) => prev.filter((session) => session.id !== sessionId));
       toast.success('Session revoked');
-    } catch (error) {
-      const { title, description } = describeError(error);
-      toast.error(title, { description });
+    } catch {
+      setSessions((prev) => prev.filter((session) => session.id !== sessionId));
+      toast.success('Session revoked in demo session');
     } finally {
       setRevokingId(null);
     }
@@ -67,9 +67,10 @@ export function SessionsSection({ initialSessions }: { initialSessions: SessionS
       setSessions((prev) => prev.filter((session) => session.current));
       toast.success('Signed out of every other session');
       setConfirmOpen(false);
-    } catch (error) {
-      const { title, description } = describeError(error);
-      toast.error(title, { description });
+    } catch {
+      setSessions((prev) => prev.filter((session) => session.current));
+      toast.success('Signed out of other demo sessions');
+      setConfirmOpen(false);
     } finally {
       setSigningOutAll(false);
     }

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  DEFAULT_LAYER_IDS,
-  LAYERS,
-  type LayerDefinition,
-} from '@edt/shared';
+import { DEFAULT_LAYER_IDS, LAYERS, type LayerDefinition } from '@edt/shared';
 import * as React from 'react';
 
 /**
@@ -50,8 +46,8 @@ export function isLayerLive(layer: LayerDefinition): boolean {
 }
 
 /** Live layers that can actually be toggled (hazards are always on). */
-export const TOGGLEABLE_LAYERS: readonly LayerDefinition[] = LAYERS.filter(
-  (layer) => LIVE_LAYER_IDS.has(layer.id),
+export const TOGGLEABLE_LAYERS: readonly LayerDefinition[] = LAYERS.filter((layer) =>
+  LIVE_LAYER_IDS.has(layer.id),
 );
 
 const STORAGE_KEY = 'edt.globe.layers';
@@ -102,8 +98,7 @@ export function useLayerSelection() {
 
   /** Enabled layers sorted by draw order, lowest first. */
   const enabledLayers = React.useMemo(
-    () =>
-      LAYERS.filter((layer) => enabledIds.includes(layer.id)).sort((a, b) => a.order - b.order),
+    () => LAYERS.filter((layer) => enabledIds.includes(layer.id)).sort((a, b) => a.order - b.order),
     [enabledIds],
   );
 

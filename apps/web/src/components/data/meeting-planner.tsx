@@ -84,10 +84,12 @@ export function zonedWallToUtc(date: string, time: string, timeZone: string): Da
   const offsetPart = f.offset
     .formatToParts(utcGuess)
     .find((part) => part.type === 'timeZoneName')?.value;
-  const offsetMinutes = parseOffsetMinutes((offsetPart ?? 'UTC').replace('GMT', '').replace('UTC', ''));
+  const offsetMinutes = parseOffsetMinutes(
+    (offsetPart ?? 'UTC').replace('GMT', '').replace('UTC', ''),
+  );
   const adjusted = new Date(utcGuess.getTime() - offsetMinutes * 60_000);
-  const check = makeZoneFormatters(timeZone).offset
-    .formatToParts(adjusted)
+  const check = makeZoneFormatters(timeZone)
+    .offset.formatToParts(adjusted)
     .find((part) => part.type === 'timeZoneName')?.value;
   const checkOffset = parseOffsetMinutes((check ?? 'UTC').replace('GMT', '').replace('UTC', ''));
   if (checkOffset !== offsetMinutes) {
@@ -102,12 +104,20 @@ function hasDstChangeSoon(timeZone: string, from: Date): boolean {
   const f = makeZoneFormatters(timeZone);
   const a = f.offset.formatToParts(from).find((p) => p.type === 'timeZoneName')?.value;
   const b = f.offset.formatToParts(later).find((p) => p.type === 'timeZoneName')?.value;
-  return parseOffsetMinutes((a ?? '').replace('GMT', '').replace('UTC', '')) !==
-    parseOffsetMinutes((b ?? '').replace('GMT', '').replace('UTC', ''));
+  return (
+    parseOffsetMinutes((a ?? '').replace('GMT', '').replace('UTC', '')) !==
+    parseOffsetMinutes((b ?? '').replace('GMT', '').replace('UTC', ''))
+  );
 }
 
 const DEFAULT_BASE = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const DEFAULT_SELECTED = ['America/New_York', 'Europe/London', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Tokyo'];
+const DEFAULT_SELECTED = [
+  'America/New_York',
+  'Europe/London',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Tokyo',
+];
 
 function toInputValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -125,10 +135,7 @@ export function MeetingPlanner() {
     return { date: d, time: t };
   }, [wall]);
 
-  const instant = React.useMemo(
-    () => zonedWallToUtc(date, time, baseTz),
-    [date, time, baseTz],
-  );
+  const instant = React.useMemo(() => zonedWallToUtc(date, time, baseTz), [date, time, baseTz]);
 
   const rows = React.useMemo(
     () =>
@@ -143,7 +150,9 @@ export function MeetingPlanner() {
   const workingCount = rows.filter((row) => row.info.isWorking).length;
 
   const bestHours = React.useMemo(() => {
-    const base = new Date(Date.UTC(instant.getUTCFullYear(), instant.getUTCMonth(), instant.getUTCDate()));
+    const base = new Date(
+      Date.UTC(instant.getUTCFullYear(), instant.getUTCMonth(), instant.getUTCDate()),
+    );
     const counts = Array.from({ length: 24 }, (_, utcHour) => {
       const probe = new Date(base.getTime() + utcHour * 60 * 60 * 1000);
       const working = TIMEZONES.filter((entry) => selected.has(entry.tz)).filter(
@@ -175,7 +184,7 @@ export function MeetingPlanner() {
               id="meeting-base-tz"
               value={baseTz}
               onChange={(e) => setBaseTz(e.target.value)}
-              className="bg-surface-muted/60 border-border h-10 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="bg-surface-muted/60 border-border focus-visible:ring-ring/40 h-10 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2"
             >
               {TIMEZONES.map((entry) => (
                 <option key={entry.tz} value={entry.tz}>
@@ -201,8 +210,8 @@ export function MeetingPlanner() {
           <div className="text-muted-foreground ml-auto flex items-center gap-2 text-sm">
             <Users aria-hidden />
             <span>
-              <span className="text-foreground font-semibold">{workingCount}</span>/
-              {rows.length} participants in working hours
+              <span className="text-foreground font-semibold">{workingCount}</span>/{rows.length}{' '}
+              participants in working hours
             </span>
           </div>
         </div>

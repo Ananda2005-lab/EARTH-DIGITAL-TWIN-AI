@@ -114,10 +114,7 @@ function collection(features: GeoJsonFeature[]): GeoJsonFeatureCollection {
   return { type: 'FeatureCollection', features };
 }
 
-export function hazardsForLayer(
-  events: HazardEvent[],
-  layerId: string,
-): GeoJsonFeatureCollection {
+export function hazardsForLayer(events: HazardEvent[], layerId: string): GeoJsonFeatureCollection {
   const kinds = HAZARD_KINDS[layerId];
   if (!kinds) return collection([]);
   const features = events
@@ -198,11 +195,11 @@ export function seaportsToGeoJson(seaports: readonly Seaport[]): GeoJsonFeatureC
   );
 }
 
-export function issToGeoJson(iss: { position: LngLat; name: string } | null): GeoJsonFeatureCollection {
+export function issToGeoJson(
+  iss: { position: LngLat; name: string } | null,
+): GeoJsonFeatureCollection {
   if (!iss) return collection([]);
-  return collection([
-    pointFeature('iss', iss.position, { name: iss.name, color: '#e879f9' }),
-  ]);
+  return collection([pointFeature('iss', iss.position, { name: iss.name, color: '#e879f9' })]);
 }
 
 /** ISS ground track as a polyline. */
@@ -283,7 +280,8 @@ export async function resolveRadarTileTemplate(): Promise<string | null> {
     if (!response.ok) return null;
     const data = (await response.json()) as { radar?: { past?: { time: number }[] } };
     const frames = data.radar?.past;
-    const latest = Array.isArray(frames) && frames.length > 0 ? frames[frames.length - 1] : undefined;
+    const latest =
+      Array.isArray(frames) && frames.length > 0 ? frames[frames.length - 1] : undefined;
     if (!latest?.time) return null;
     return `https://tilecache.rainviewer.com/v2/radar/${latest.time}/256/{z}/{x}/{y}/2/1_1.png`;
   } catch {
@@ -417,8 +415,7 @@ function splitRings(coords: [number, number][]): [number, number][][] {
   for (const point of coords) {
     const previous = current[current.length - 1];
     if (previous) {
-      const jump =
-        Math.abs(point[0] - previous[0]) > 40 || Math.abs(point[1] - previous[1]) > 40;
+      const jump = Math.abs(point[0] - previous[0]) > 40 || Math.abs(point[1] - previous[1]) > 40;
       if (jump && current.length > 3) {
         rings.push(current);
         current = [];

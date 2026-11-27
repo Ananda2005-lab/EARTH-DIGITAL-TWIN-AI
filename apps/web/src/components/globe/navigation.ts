@@ -36,16 +36,14 @@ export function initialBearing(a: LngLat, b: LngLat): number {
  * the UTC hour is 12.
  */
 export function subsolarPoint(date: Date): LngLat {
-  const dayOfYear =
-    (date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000;
+  const dayOfYear = (date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000;
 
   // Solar declination via the Cooper approximation.
   const declination = 23.44 * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
 
   // Subsolar longitude drifts 15° west per hour from Greenwich noon.
-  const utcHours =
-    date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
-  const lng = ((12 - utcHours) * 15 + 540) % 360 - 180;
+  const utcHours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+  const lng = (((12 - utcHours) * 15 + 540) % 360) - 180;
 
   return { lat: declination, lng };
 }

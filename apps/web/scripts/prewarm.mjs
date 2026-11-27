@@ -8,7 +8,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const APP_DIR = resolve(join(fileURLToPath(new URL('.', import.meta.url)), '..', 'src', 'app'));
-const BASE = process.env.APP_BASE_URL ?? 'http://localhost:3000';
+const BASE = process.env.APP_BASE_URL ?? 'http://localhost:3100';
 const TIMEOUT_MS = Number(process.env.PREWARM_TIMEOUT_MS ?? 25_000);
 const CONCURRENCY = 3;
 

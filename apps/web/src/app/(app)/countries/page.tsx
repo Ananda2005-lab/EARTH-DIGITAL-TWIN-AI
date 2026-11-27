@@ -67,36 +67,69 @@ export default async function CountriesPage() {
 }
 
 function CountryTile({ country }: { country: CountrySummary }) {
+  const density = country.areaKm2 > 0 ? (country.population / country.areaKm2).toFixed(0) : '—';
+
   return (
     <Link
       href={`/countries/${country.code.toLowerCase()}`}
-      className="focus-visible:ring-ring rounded-2xl outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring group rounded-2xl outline-none focus-visible:ring-2"
     >
-      <Card interactive className="group h-full p-4">
+      <Card
+        interactive
+        className="border-border/80 from-surface/90 via-surface/70 to-surface-muted/60 hover:border-primary/50 relative h-full overflow-hidden bg-gradient-to-b p-4 transition-all duration-300 hover:shadow-[0_0_24px_rgba(56,189,248,0.14)]"
+      >
+        <div className="from-primary/10 absolute right-0 top-0 h-16 w-16 bg-gradient-to-bl via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="flex items-start gap-3">
-          <span className="text-2xl leading-none" aria-hidden>
+          <span
+            className="text-3xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
+            aria-hidden
+          >
             {country.flagEmoji}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{country.name}</p>
-            <p className="text-muted-foreground truncate text-xs">
-              {country.capital ?? 'No capital'}
+            <div className="flex items-center gap-1.5">
+              <p className="text-foreground group-hover:text-primary truncate text-sm font-semibold tracking-tight transition-colors">
+                {country.name}
+              </p>
+              <Badge variant="outline" className="px-1.5 py-0 font-mono text-[10px] opacity-80">
+                {country.code}
+              </Badge>
+            </div>
+            <p className="text-muted-foreground mt-0.5 truncate text-xs">
+              {country.capital
+                ? `Capital: ${country.capital}`
+                : country.subregion || country.continent}
             </p>
           </div>
           <ArrowUpRight
-            className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors"
+            className="text-muted-foreground/60 group-hover:text-primary size-4 shrink-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             aria-hidden
           />
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-3.5 flex flex-wrap gap-1.5">
+          {country.subregion ? (
+            <span className="border-border/60 bg-surface-muted/50 text-muted-foreground rounded-md border px-2 py-0.5 text-[11px] font-medium">
+              {country.subregion}
+            </span>
+          ) : null}
+          <span className="border-border/60 bg-surface-muted/50 text-muted-foreground rounded-md border px-2 py-0.5 text-[11px] font-medium">
+            {density} /km²
+          </span>
+        </div>
+
+        <dl className="border-border/50 mt-3.5 grid grid-cols-2 gap-2 border-t pt-3 text-xs">
           <div>
-            <dt className="stat-label">Population</dt>
-            <dd className="numeric mt-0.5 text-sm">{formatCompact(country.population)}</dd>
+            <dt className="stat-label text-[10px]">Population</dt>
+            <dd className="numeric text-foreground mt-0.5 text-sm font-medium">
+              {formatCompact(country.population)}
+            </dd>
           </div>
           <div>
-            <dt className="stat-label">Area</dt>
-            <dd className="numeric mt-0.5 text-sm">{formatArea(country.areaKm2)}</dd>
+            <dt className="stat-label text-[10px]">Territory Area</dt>
+            <dd className="numeric text-foreground mt-0.5 text-sm font-medium">
+              {formatArea(country.areaKm2)}
+            </dd>
           </div>
         </dl>
       </Card>

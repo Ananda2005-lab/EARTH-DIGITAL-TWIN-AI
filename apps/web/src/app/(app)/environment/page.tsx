@@ -11,7 +11,9 @@ import { Leaf, Thermometer } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { AiAnalystCard } from '@/components/data/ai-analyst-card';
 import { StatCard, StatCardSkeleton } from '@/components/data/stat-card';
+import { EnvironmentCitySelector } from '@/components/environment/environment-city-selector';
 import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
 import { Badge, LiveBadge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,7 +67,20 @@ function aqiBadgeVariant(band: AqiBand): 'success' | 'warning' | 'danger' {
   return 'danger';
 }
 
-export default function EnvironmentPage() {
+export default function EnvironmentPage({
+  searchParams,
+}: {
+  searchParams: { city?: string; lng?: string; lat?: string; tz?: string };
+}) {
+  const parsedLng = Number(searchParams.lng);
+  const parsedLat = Number(searchParams.lat);
+  const hasCoords = Number.isFinite(parsedLng) && Number.isFinite(parsedLat);
+  const location = hasCoords
+    ? { lng: Math.max(-180, Math.min(180, parsedLng)), lat: Math.max(-90, Math.min(90, parsedLat)) }
+    : DEFAULT_LOCATION;
+  const timezone = searchParams.tz || DEFAULT_TIMEZONE;
+  const cityLabel = searchParams.city || 'London';
+
   return (
     <PageContainer>
       <PageHeader
@@ -74,17 +89,41 @@ export default function EnvironmentPage() {
         description="Air quality, pollutant levels and long-term climate normals, powered by Open-Meteo and Copernicus CAMS."
       />
 
-      <Suspense fallback={<EnvironmentSkeleton />}>
-        <EnvironmentView />
+      <EnvironmentCitySelector currentLabel={cityLabel} />
+
+      <AiAnalystCard
+        title={`AI Air Quality & Climate Analyst · ${cityLabel}`}
+        description="Ask about air pollution health impacts, local climate patterns, or emissions indicators."
+        prompts={[
+          `Analyze current weather and air quality for ${cityLabel}`,
+          `What are the key climate resilience considerations for ${cityLabel}?`,
+        ]}
+        focus={{
+          kind: 'coordinate',
+          label: cityLabel,
+          countryCode: null,
+          cityId: null,
+          center: location,
+        }}
+      />
+
+      <Suspense key={`${location.lat},${location.lng}`} fallback={<EnvironmentSkeleton />}>
+        <EnvironmentView location={location} timezone={timezone} />
       </Suspense>
     </PageContainer>
   );
 }
 
-async function EnvironmentView() {
+async function EnvironmentView({
+  location,
+  timezone,
+}: {
+  location: { lng: number; lat: number };
+  timezone: string;
+}) {
   const [airQuality, climate] = await Promise.all([
-    getAirQuality(DEFAULT_LOCATION, DEFAULT_TIMEZONE),
-    getClimate(DEFAULT_LOCATION),
+    getAirQuality(location, timezone),
+    getClimate(location),
   ]);
 
   const band = aqiBand(airQuality.now.aqi);

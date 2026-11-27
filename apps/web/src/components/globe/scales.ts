@@ -6,14 +6,14 @@
  * surface, point markers float above them, labels on top.
  */
 export const LAYER_ALTITUDE = {
-  /** Shading shells such as the night-side dimmer. */
-  shell: 1.0005,
+  /** Shading shells such as the night-side dimmer (proud enough to clear 96-seg chord sagitta). */
+  shell: 1.004,
   /** Vector lines: borders, graticule, solar terminator. */
-  surface: 1.002,
+  surface: 1.007,
   /** Billboarded point markers: hazards, flights, ships, satellites. */
-  markers: 1.01,
+  markers: 1.015,
   /** Hover tooltips and labels. */
-  labels: 1.02,
+  labels: 1.028,
 } as const;
 
 export type LayerAltitudeClass = keyof typeof LAYER_ALTITUDE;

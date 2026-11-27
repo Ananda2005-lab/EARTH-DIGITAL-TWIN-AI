@@ -9,7 +9,8 @@ import { PageHeader, Section } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · Analytics',
@@ -23,7 +24,7 @@ async function loadUsage(): Promise<
   { ok: true; usage: UsageMetric[] } | { ok: false; forbidden: boolean }
 > {
   try {
-    const usage = await api<UsageMetric[]>('/admin/analytics');
+    const usage = await serverApi<UsageMetric[]>('/admin/analytics');
     return { ok: true, usage };
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {

@@ -8,7 +8,8 @@ import * as React from 'react';
 
 import { useCommandPalette } from '@/components/command-palette';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { Avatar, AvatarFallback, initialsOf } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { initialsOf } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -101,19 +102,37 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             className="focus-visible:ring-ring rounded-full outline-none focus-visible:ring-2"
             aria-label="Account menu"
           >
-            <Avatar className="size-8">
-              <AvatarFallback>{initialsOf('Explorer')}</AvatarFallback>
+            <Avatar className="size-8 ring-1 ring-primary/40 transition-transform hover:scale-105">
+              <AvatarFallback className="bg-primary/20 text-primary font-semibold text-xs">
+                AK
+              </AvatarFallback>
             </Avatar>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuLabel>Signed out</DropdownMenuLabel>
+        <DropdownMenuContent align="end" className="min-w-60">
+          <DropdownMenuLabel>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold text-foreground">Anand Kumar</span>
+              <span className="text-muted-foreground text-xs font-normal">
+                Lead Geospatial Analyst · Pro
+              </span>
+            </div>
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href="/login">Sign in</Link>
+            <Link href="/profile">Profile & Sessions</Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/register">Create account</Link>
+            <Link href="/workspace">Workspaces</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/bookmarks">Saved Places</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/reports">Intelligence Reports</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/history">Activity History</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>

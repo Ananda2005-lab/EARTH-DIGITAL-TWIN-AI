@@ -17,6 +17,7 @@ import {
   Droplets,
   ExternalLink,
   MapPin,
+  Globe,
   Snowflake,
   Sun,
   Thermometer,
@@ -27,12 +28,16 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 
-import { StatCard } from '@/components/data/stat-card';
+import { AiAnalystCard } from '@/components/data/ai-analyst-card';
+import { StatCard, StatCardSkeleton } from '@/components/data/stat-card';
 import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
 import { MapEmbed } from '@/components/map/map-embed';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { countryByCode, flagUrl, type CountryReference } from '@/lib/data/countries';
 import { getMajorCities } from '@/server/providers/cities';
 import { getCountry, getWikipediaSummary } from '@/server/providers/countries';
@@ -55,20 +60,13 @@ export default async function CountryDetailPage({ params }: { params: { code: st
   const reference = countryByCode(params.code);
   if (!reference) notFound();
 
-  const [detail, bio] = await Promise.all([
-    getCountry(reference.code),
-    getWikipediaSummary(reference.name).catch(() => null),
-  ]);
-
   const borders = reference.borders
     .map((code3) => countryByCode(code3))
     .filter((entry): entry is CountryReference => entry !== undefined);
 
-  const [cities, weather] = await Promise.all([
-    getMajorCities(),
-    getWeather(reference.center).catch(() => null),
-  ]);
+  const cities = await getMajorCities();
   const cityLinks = cities.filter((city) => city.countryCode === reference.code);
+  const mapsUrl = `https://www.openstreetmap.org/?mlat=${reference.center.lat}&mlon=${reference.center.lng}#map=5/${reference.center.lat}/${reference.center.lng}`;
 
   return (
     <PageContainer>
@@ -82,6 +80,22 @@ export default async function CountryDetailPage({ params }: { params: { code: st
         }
         title={reference.name}
         description={reference.officialName}
+        actions={
+          <div className="flex items-center gap-2">
+            <Button asChild variant="primary" size="sm">
+              <Link href={`/globe?lat=${reference.center.lat}&lng=${reference.center.lng}&zoom=5`}>
+                <Globe className="size-4" />
+                3D Globe Orbit
+              </Link>
+            </Button>
+            <Button asChild variant="glass" size="sm">
+              <Link href={`/map?lat=${reference.center.lat}&lng=${reference.center.lng}&zoom=5`}>
+                <MapPin className="size-4" />
+                2D Map Layers
+              </Link>
+            </Button>
+          </div>
+        }
       />
 
       <Card className="mb-8 overflow-hidden p-5 sm:p-6">
@@ -145,86 +159,13 @@ export default async function CountryDetailPage({ params }: { params: { code: st
         ) : null}
       </div>
 
-      {detail ? (
-        <Section
-          title="Economic & social indicators"
-          description="Latest available values from the World Bank Open Data API. HDI is an estimate reconstructed from life expectancy, literacy and income."
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="GDP (nominal)"
-              value={detail.gdpUsd ? formatCompact(detail.gdpUsd) : '—'}
-              unit="USD"
-            />
-            <StatCard
-              label="GDP per capita"
-              value={detail.gdpPerCapitaUsd ? formatCompact(detail.gdpPerCapitaUsd) : '—'}
-              unit="USD"
-            />
-            <StatCard
-              label="Life expectancy"
-              value={detail.lifeExpectancy ? formatNumber(detail.lifeExpectancy, 1) : '—'}
-              unit="years"
-            />
-            <StatCard
-              label="HDI (estimate)"
-              value={detail.hdi ? formatNumber(detail.hdi, 3) : '—'}
-            />
-            <StatCard
-              label="Urban population"
-              value={formatPercent(detail.urbanPopulationPct ?? null)}
-            />
-            <StatCard
-              label="Internet users"
-              value={formatPercent(detail.internetUsersPct ?? null)}
-            />
-            <StatCard
-              label="CO₂ per capita"
-              value={detail.co2TonnesPerCapita ? formatNumber(detail.co2TonnesPerCapita, 1) : '—'}
-              unit="t"
-            />
-            <StatCard
-              label="Renewable energy"
-              value={formatPercent(detail.renewableEnergyPct ?? null)}
-            />
-          </div>
-        </Section>
-      ) : null}
+      <Suspense fallback={<IndicatorsSkeleton />}>
+        <IndicatorsSection code={reference.code} />
+      </Suspense>
 
-      {weather ? (
-        <Section
-          title="Capital weather"
-          description={`Live conditions near ${reference.capital ?? 'the capital'}.`}
-        >
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              label="Temperature"
-              value={formatTemperature(weather.now.temperature)}
-              icon={<Thermometer />}
-              hint={`Feels like ${formatTemperature(weather.now.apparentTemperature)}`}
-            />
-            <StatCard
-              label="Condition"
-              value={conditionLabel(weather.now.condition)}
-              icon={<WeatherConditionIcon condition={weather.now.condition} />}
-              hint={weather.attribution}
-            />
-            <StatCard
-              label="Wind"
-              value={`${formatNumber(weather.now.windSpeed)} km/h`}
-              icon={<Wind />}
-              hint={`${beaufortFor(weather.now.windSpeed).label} · force ${
-                beaufortFor(weather.now.windSpeed).force
-              }`}
-            />
-            <StatCard
-              label="Humidity"
-              value={formatPercent(weather.now.humidity, 0)}
-              icon={<Droplets />}
-            />
-          </div>
-        </Section>
-      ) : null}
+      <Suspense fallback={<WeatherSkeleton />}>
+        <CapitalWeatherSection reference={reference} />
+      </Suspense>
 
       <div className="mb-8 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -299,50 +240,186 @@ export default async function CountryDetailPage({ params }: { params: { code: st
         </Card>
       </div>
 
-      {bio ? (
-        <Section title="About" description={bio.title}>
-          <Card>
-            <CardContent className="flex flex-wrap gap-4 pt-5">
-              {bio.thumbnail ? (
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg">
-                  <Image
-                    src={bio.thumbnail}
-                    alt={bio.title}
-                    fill
-                    sizes="96px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm leading-relaxed">{bio.extract}</p>
-                <a
-                  href={bio.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-primary mt-3 inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
-                >
-                  Read on Wikipedia
-                  <ExternalLink className="size-3" aria-hidden />
-                </a>
-              </div>
-            </CardContent>
-          </Card>
-        </Section>
-      ) : null}
+      <Suspense fallback={<AboutSkeleton />}>
+        <AboutCountrySection name={reference.name} />
+      </Suspense>
 
-      {detail?.mapsUrl ? (
-        <a
-          href={detail.mapsUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
-        >
-          <MapPin className="size-3.5" aria-hidden />
-          View on OpenStreetMap
-        </a>
-      ) : null}
+      <AiAnalystCard
+        title={`AI Analyst · ${reference.name}`}
+        description={`Ask live economic, climate, demographic, or travel questions grounded in ${reference.name}'s telemetry.`}
+        prompts={[
+          `Summarize ${reference.name}'s economy and human development indicators`,
+          `What is the current weather and climate profile in ${reference.name}?`,
+          `Plan a 5-day trip to ${reference.name}`,
+        ]}
+        focus={{
+          kind: 'country',
+          label: reference.name,
+          countryCode: reference.code,
+          cityId: null,
+          center: reference.center,
+        }}
+      />
+
+      <a
+        href={mapsUrl}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
+      >
+        <MapPin className="size-3.5" aria-hidden />
+        View on OpenStreetMap
+      </a>
     </PageContainer>
+  );
+}
+
+async function IndicatorsSection({ code }: { code: string }) {
+  const detail = await getCountry(code).catch(() => null);
+  if (!detail) return null;
+  return (
+    <Section
+      title="Economic & social indicators"
+      description="Latest available values from the World Bank Open Data API. HDI is an estimate reconstructed from life expectancy, literacy and income."
+    >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="GDP (nominal)"
+          value={detail.gdpUsd ? formatCompact(detail.gdpUsd) : '—'}
+          unit="USD"
+        />
+        <StatCard
+          label="GDP per capita"
+          value={detail.gdpPerCapitaUsd ? formatCompact(detail.gdpPerCapitaUsd) : '—'}
+          unit="USD"
+        />
+        <StatCard
+          label="Life expectancy"
+          value={detail.lifeExpectancy ? formatNumber(detail.lifeExpectancy, 1) : '—'}
+          unit="years"
+        />
+        <StatCard label="HDI (estimate)" value={detail.hdi ? formatNumber(detail.hdi, 3) : '—'} />
+        <StatCard
+          label="Urban population"
+          value={formatPercent(detail.urbanPopulationPct ?? null)}
+        />
+        <StatCard label="Internet users" value={formatPercent(detail.internetUsersPct ?? null)} />
+        <StatCard
+          label="CO₂ per capita"
+          value={detail.co2TonnesPerCapita ? formatNumber(detail.co2TonnesPerCapita, 1) : '—'}
+          unit="t"
+        />
+        <StatCard
+          label="Renewable energy"
+          value={formatPercent(detail.renewableEnergyPct ?? null)}
+        />
+      </div>
+    </Section>
+  );
+}
+
+async function CapitalWeatherSection({ reference }: { reference: CountryReference }) {
+  const weather = await getWeather(reference.center).catch(() => null);
+  if (!weather) return null;
+  return (
+    <Section
+      title="Capital weather"
+      description={`Live conditions near ${reference.capital ?? 'the capital'}.`}
+    >
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Temperature"
+          value={formatTemperature(weather.now.temperature)}
+          icon={<Thermometer />}
+          hint={`Feels like ${formatTemperature(weather.now.apparentTemperature)}`}
+        />
+        <StatCard
+          label="Condition"
+          value={conditionLabel(weather.now.condition)}
+          icon={<WeatherConditionIcon condition={weather.now.condition} />}
+          hint={weather.attribution}
+        />
+        <StatCard
+          label="Wind"
+          value={`${formatNumber(weather.now.windSpeed)} km/h`}
+          icon={<Wind />}
+          hint={`${beaufortFor(weather.now.windSpeed).label} · force ${
+            beaufortFor(weather.now.windSpeed).force
+          }`}
+        />
+        <StatCard
+          label="Humidity"
+          value={formatPercent(weather.now.humidity, 0)}
+          icon={<Droplets />}
+        />
+      </div>
+    </Section>
+  );
+}
+
+async function AboutCountrySection({ name }: { name: string }) {
+  const bio = await getWikipediaSummary(name).catch(() => null);
+  if (!bio) return null;
+  return (
+    <Section title="About" description={bio.title}>
+      <Card>
+        <CardContent className="flex flex-wrap gap-4 pt-5">
+          {bio.thumbnail ? (
+            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg">
+              <Image
+                src={bio.thumbnail}
+                alt={bio.title}
+                fill
+                sizes="96px"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm leading-relaxed">{bio.extract}</p>
+            <a
+              href={bio.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-primary mt-3 inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
+            >
+              Read on Wikipedia
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          </div>
+        </CardContent>
+      </Card>
+    </Section>
+  );
+}
+
+function IndicatorsSkeleton() {
+  return (
+    <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 8 }, (_, index) => (
+        <StatCardSkeleton key={index} />
+      ))}
+    </div>
+  );
+}
+
+function WeatherSkeleton() {
+  return (
+    <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <StatCardSkeleton key={index} />
+      ))}
+    </div>
+  );
+}
+
+function AboutSkeleton() {
+  return (
+    <Card className="mb-8 p-5">
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="mt-3 h-3 w-full" />
+      <Skeleton className="mt-2 h-3 w-4/5" />
+    </Card>
   );
 }
 

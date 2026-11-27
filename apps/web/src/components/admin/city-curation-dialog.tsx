@@ -73,18 +73,18 @@ export function CityCurationDialog({ cityId, name }: CityCurationDialogProps) {
     let cancelled = false;
     setBanner(null);
     setLoading(true);
-      api<{
-        summary?: string | null;
-        population?: number | null;
-        metroPopulation?: number | null;
-        costOfLivingIndex?: number | null;
-        qualityOfLifeIndex?: number | null;
-        safetyIndex?: number | null;
-        averageAqi?: number | null;
-        wikipediaUrl?: string | null;
-        timezone?: string | null;
-        isCapital?: boolean | null;
-      }>(`/cities/${cityId}`)
+    api<{
+      summary?: string | null;
+      population?: number | null;
+      metroPopulation?: number | null;
+      costOfLivingIndex?: number | null;
+      qualityOfLifeIndex?: number | null;
+      safetyIndex?: number | null;
+      averageAqi?: number | null;
+      wikipediaUrl?: string | null;
+      timezone?: string | null;
+      isCapital?: boolean | null;
+    }>(`/cities/${cityId}`)
       .then((detail) => {
         if (cancelled) return;
         setValues({
@@ -177,7 +177,13 @@ export function CityCurationDialog({ cityId, name }: CityCurationDialogProps) {
   }
 
   const numericFields: {
-    key: 'population' | 'metroPopulation' | 'costOfLivingIndex' | 'qualityOfLifeIndex' | 'safetyIndex' | 'averageAqi';
+    key:
+      | 'population'
+      | 'metroPopulation'
+      | 'costOfLivingIndex'
+      | 'qualityOfLifeIndex'
+      | 'safetyIndex'
+      | 'averageAqi';
     label: string;
   }[] = [
     { key: 'population', label: 'Population' },
@@ -205,99 +211,99 @@ export function CityCurationDialog({ cityId, name }: CityCurationDialogProps) {
             <p className="text-muted-foreground text-sm">Loading city record…</p>
           ) : (
             <>
-          {banner ? (
-            <div
-              className={cn(
-                'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
-                banner.tone === 'danger'
-                  ? 'border-destructive/40 bg-destructive/10 text-destructive'
-                  : 'border-success/40 bg-success/10 text-success',
-              )}
-            >
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <div>
-                <p className="font-medium">{banner.title}</p>
-                <p className="text-muted-foreground">{banner.description}</p>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Label htmlFor="city-summary">Summary</Label>
-              <div className="mt-1.5">
-                <Textarea
-                  id="city-summary"
-                  value={values.summary}
-                  onChange={(event) => update('summary', event.target.value)}
-                  placeholder="Short description of the city."
-                />
-              </div>
-            </div>
-
-            {numericFields.map(({ key, label }) => (
-              <div key={key}>
-                <Label htmlFor={`city-${key}`}>{label}</Label>
-                <div className="mt-1.5">
-                  <Input
-                    id={`city-${key}`}
-                    type="number"
-                    min={0}
-                    value={values[key]}
-                    onChange={(event) => update(key, event.target.value)}
-                  />
+              {banner ? (
+                <div
+                  className={cn(
+                    'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
+                    banner.tone === 'danger'
+                      ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                      : 'border-success/40 bg-success/10 text-success',
+                  )}
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <div>
+                    <p className="font-medium">{banner.title}</p>
+                    <p className="text-muted-foreground">{banner.description}</p>
+                  </div>
                 </div>
+              ) : null}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="city-summary">Summary</Label>
+                  <div className="mt-1.5">
+                    <Textarea
+                      id="city-summary"
+                      value={values.summary}
+                      onChange={(event) => update('summary', event.target.value)}
+                      placeholder="Short description of the city."
+                    />
+                  </div>
+                </div>
+
+                {numericFields.map(({ key, label }) => (
+                  <div key={key}>
+                    <Label htmlFor={`city-${key}`}>{label}</Label>
+                    <div className="mt-1.5">
+                      <Input
+                        id={`city-${key}`}
+                        type="number"
+                        min={0}
+                        value={values[key]}
+                        onChange={(event) => update(key, event.target.value)}
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <div>
+                  <Label htmlFor="city-timezone">Timezone</Label>
+                  <div className="mt-1.5">
+                    <Input
+                      id="city-timezone"
+                      value={values.timezone}
+                      onChange={(event) => update('timezone', event.target.value)}
+                      placeholder="Asia/Tokyo"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <Label htmlFor="city-wikipedia">Wikipedia URL</Label>
+                  <div className="mt-1.5">
+                    <Input
+                      id="city-wikipedia"
+                      type="url"
+                      value={values.wikipediaUrl}
+                      onChange={(event) => update('wikipediaUrl', event.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={values.isCapital}
+                    onChange={(event) => update('isCapital', event.target.checked)}
+                    className="accent-primary size-4"
+                  />
+                  <span className="text-sm">Capital city</span>
+                </label>
               </div>
-            ))}
 
-            <div>
-              <Label htmlFor="city-timezone">Timezone</Label>
-              <div className="mt-1.5">
-                <Input
-                  id="city-timezone"
-                  value={values.timezone}
-                  onChange={(event) => update('timezone', event.target.value)}
-                  placeholder="Asia/Tokyo"
-                />
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setOpen(false)}
+                  disabled={submitting}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={submitting}>
+                  Save changes
+                </Button>
               </div>
-            </div>
-
-            <div className="sm:col-span-2">
-              <Label htmlFor="city-wikipedia">Wikipedia URL</Label>
-              <div className="mt-1.5">
-                <Input
-                  id="city-wikipedia"
-                  type="url"
-                  value={values.wikipediaUrl}
-                  onChange={(event) => update('wikipediaUrl', event.target.value)}
-                />
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={values.isCapital}
-                onChange={(event) => update('isCapital', event.target.checked)}
-                className="accent-primary size-4"
-              />
-              <span className="text-sm">Capital city</span>
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" loading={submitting}>
-              Save changes
-            </Button>
-          </div>
             </>
           )}
         </form>

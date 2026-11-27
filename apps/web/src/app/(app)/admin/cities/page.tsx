@@ -16,7 +16,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · Cities',
@@ -52,7 +52,7 @@ async function loadCities(
 ): Promise<{ ok: true; result: PaginatedResult<CitySummary> } | { ok: false }> {
   const page = Number.parseInt(searchParams.page ?? '1', 10) || 1;
   try {
-    const result = await api<PaginatedResult<CitySummary>>('/cities', {
+    const result = await serverApi<PaginatedResult<CitySummary>>('/cities', {
       query: {
         page,
         pageSize: 25,
@@ -140,7 +140,7 @@ async function CitiesView({ searchParams }: { searchParams: CitiesSearchParams }
                   <td className="px-3 py-2.5">
                     <Link
                       href={`/cities/${webId(city)}`}
-                      className="focus-visible:ring-ring hover:text-primary font-medium transition-colors rounded outline-none focus-visible:ring-2"
+                      className="focus-visible:ring-ring hover:text-primary rounded font-medium outline-none transition-colors focus-visible:ring-2"
                     >
                       {city.name}
                     </Link>

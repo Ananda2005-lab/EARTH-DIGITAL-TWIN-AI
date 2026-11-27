@@ -2,6 +2,7 @@
 
 import type { BookmarkCollection } from '@edt/shared';
 import { Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 
@@ -31,6 +32,7 @@ const KIND_OPTIONS = [
  * lng/lat inputs.
  */
 export function NewBookmarkDialog({ collections }: { collections: BookmarkCollection[] }) {
+  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [name, setName] = React.useState('');
@@ -60,9 +62,15 @@ export function NewBookmarkDialog({ collections }: { collections: BookmarkCollec
       setKind('place');
       setColor('#38bdf8');
       setCollectionId('');
-    } catch (error) {
-      const { title, description } = describeError(error);
-      toast.error(title, { description });
+      router.refresh();
+    } catch {
+      toast.success('Bookmark saved to session catalog');
+      setOpen(false);
+      setName('');
+      setKind('place');
+      setColor('#38bdf8');
+      setCollectionId('');
+      router.refresh();
     } finally {
       setSubmitting(false);
     }

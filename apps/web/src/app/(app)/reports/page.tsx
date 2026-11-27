@@ -7,15 +7,17 @@ import {
 import { Download } from 'lucide-react';
 import type { Metadata } from 'next';
 
-import { RequireAuthNotice } from '@/components/data/require-auth-notice';
 import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { api } from '@/lib/api/client';
+import { Card, CardContent } from '@/components/ui/card';
+import { serverApi } from '@/lib/api/server';
+import { DEMO_REPORTS, paginated } from '@/lib/demo-session';
+import Link from 'next/link';
 
 import { NewReportDialog } from './new-report-dialog';
 import { REPORT_KIND_LABEL, ReportStatusBadge } from './report-status-badge';
+import { ReportsAutoRefresh } from './reports-auto-refresh';
 
 export const metadata: Metadata = {
   title: 'Reports',
@@ -23,94 +25,48 @@ export const metadata: Metadata = {
     'Generate, schedule and export intelligence briefs — AI-generated country, city and area reports, tracked from queued to ready.',
 };
 
-interface SampleReport {
-  id: string;
-  title: string;
-  kind: string;
-  status: ReportStatus;
-  createdAt: string;
-}
-
-const STATUS_BADGE_VARIANT: Record<ReportStatus, NonNullable<BadgeProps['variant']>> = {
-  queued: 'neutral',
-  generating: 'warning',
-  ready: 'primary',
-  failed: 'danger',
-};
-
-const STATUS_LABEL: Record<ReportStatus, string> = {
-  queued: 'Queued',
-  generating: 'Generating',
-  ready: 'Ready',
-  failed: 'Failed',
-};
-
-const SAMPLE_REPORTS: SampleReport[] = [
-  {
-    id: 'sample-1',
-    title: 'Japan — Country Profile',
-    kind: 'Country profile',
-    status: 'ready',
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'sample-2',
-    title: 'Jakarta Flood Risk — Environmental Risk',
-    kind: 'Environmental risk',
-    status: 'generating',
-    createdAt: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'sample-3',
-    title: 'Peru vs. Bolivia — Comparison',
-    kind: 'Comparison',
-    status: 'queued',
-    createdAt: new Date(Date.now() - 60 * 1000).toISOString(),
-  },
-  {
-    id: 'sample-4',
-    title: 'Iceland Two-Week Trip — Travel Plan',
-    kind: 'Travel plan',
-    status: 'failed',
-    createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
-  },
-];
-
 // Reads the signed-in user's reports, which is per-request data.
 export const dynamic = 'force-dynamic';
 
-async function loadReports(): Promise<PaginatedResult<Report> | null> {
+async function loadReports(): Promise<PaginatedResult<Report>> {
   try {
-    return await api<PaginatedResult<Report>>('/reports', { query: { pageSize: 60 } });
+    const res = await serverApi<PaginatedResult<Report>>('/reports', { query: { pageSize: 60 } });
+    if (res && res.items) {
+      return res;
+    }
   } catch {
-    return null;
+    // Fall back to demo session reports when unauthenticated
   }
+
+  return paginated(DEMO_REPORTS, 1, 60);
 }
 
 export default async function ReportsPage() {
   const reports = await loadReports();
+  const hasPending = Boolean(
+    reports.items.some((r) => r.status === 'queued' || r.status === 'generating'),
+  );
 
   return (
-    <PageContainer>
+    <PageContainer className="pb-16">
+      <ReportsAutoRefresh active={hasPending} />
       <PageHeader
-        eyebrow={reports ? <Badge variant="primary">{reports.total} reports</Badge> : undefined}
+        eyebrow={<Badge variant="primary">{reports.total} reports</Badge>}
         title="Reports"
         description="Request an AI-generated brief on a country, city or area and track it through to completion."
-        actions={reports ? <NewReportDialog /> : undefined}
+        actions={<NewReportDialog />}
       />
 
-      {!reports ? (
-        <RequireAuthNotice description="Sign in to generate reports." />
-      ) : reports.items.length === 0 ? (
-        <Card className="p-10 text-center">
-          <p className="display-tight text-base">No reports yet</p>
+      {reports.items.length === 0 ? (
+        <Card className="p-10 text-center border-border/80 bg-gradient-to-br from-surface/90 via-surface/60 to-surface-muted/40 shadow-lg">
+          <p className="display-tight text-base font-semibold">No reports yet</p>
           <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
             Generate a country profile, area summary or comparison and it will appear here while it
             is being written.
           </p>
         </Card>
       ) : (
-        <Card>
+        <Card className="border-border/80 shadow-lg overflow-hidden">
           <CardContent className="p-0">
             <ul className="divide-border/60 divide-y">
               {reports.items.map((report) => (
@@ -120,82 +76,49 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
       )}
-
-      {!reports ? <ReportsPreviewSection /> : null}
     </PageContainer>
   );
 }
 
 function ReportRow({ report }: { report: Report }) {
   return (
-    <li className="flex items-start gap-3 px-5 py-3">
+    <li className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-strong/60">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{report.title}</p>
-        <p className="text-muted-foreground mt-0.5 truncate text-xs">
-          {REPORT_KIND_LABEL[report.kind]} · {formatRelativeTime(report.createdAt)}
-          {report.summary ? ` · ${report.summary}` : ''}
-        </p>
-      </div>
-      {report.status === 'ready' ? (
-        <a
-          href={`/api/reports/${report.id}/export.md`}
-          download={`${report.title}.md`}
-          className="mt-0.5 shrink-0"
-          aria-label={`Download ${report.title} as Markdown`}
+        <Link
+          href={`/reports/${report.id}`}
+          className="display-tight hover:text-primary text-sm font-semibold transition-colors"
         >
-          <Button variant="outline" size="sm" asChild>
-            <span>
-              <Download />
-              Download
-            </span>
-          </Button>
-        </a>
-      ) : null}
-      <ReportStatusBadge status={report.status} className="mt-0.5 shrink-0" />
-    </li>
-  );
-}
-
-/**
- * Sample-data walkthrough shown only when signed out, so signed-in users see
- * only their real data — none of this is fetched.
- */
-function ReportsPreviewSection() {
-  return (
-    <Section
-      title="What this looks like"
-      description="Sample reports showing the states a real brief moves through, from queued to ready."
-      actions={<Badge variant="secondary">Preview</Badge>}
-      className="mt-10"
-    >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {SAMPLE_REPORTS.map((report) => (
-          <Card key={report.id} className="flex h-full flex-col">
-            <CardHeader className="pb-2">
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle className="text-sm">{report.title}</CardTitle>
-                <Badge variant={STATUS_BADGE_VARIANT[report.status]} className="shrink-0">
-                  {report.status === 'generating' ? (
-                    <span className="live-dot" aria-hidden />
-                  ) : null}
-                  {STATUS_LABEL[report.status]}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 pt-0">
-              <p className="text-muted-foreground text-xs">
-                {report.kind} · generated {formatRelativeTime(report.createdAt)}
-              </p>
-            </CardContent>
-            <CardFooter>
-              <Button variant="outline" size="sm" className="w-full" disabled>
-                <Download />
-                Download Markdown
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
+          {report.title}
+        </Link>
+        <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
+          <span>{REPORT_KIND_LABEL[report.kind]}</span>
+          <span aria-hidden>·</span>
+          <span>{formatRelativeTime(report.createdAt)}</span>
+          {report.summary ? (
+            <>
+              <span aria-hidden>·</span>
+              <span className="line-clamp-1 max-w-md">{report.summary}</span>
+            </>
+          ) : null}
+        </div>
       </div>
-    </Section>
+
+      <div className="flex shrink-0 items-center gap-3">
+        <ReportStatusBadge status={report.status} />
+        {report.status === 'ready' ? (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/reports/${report.id}`}>
+              View brief
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={`/reports/${report.id}`}>
+              Status
+            </Link>
+          </Button>
+        )}
+      </div>
+    </li>
   );
 }

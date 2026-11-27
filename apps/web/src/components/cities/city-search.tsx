@@ -56,30 +56,53 @@ export function CitySearch({ cities }: { cities: CityLite[] }) {
 }
 
 function CityTile({ city }: { city: CityLite }) {
+  const coord = `${city.center.lat.toFixed(1)}°, ${city.center.lng.toFixed(1)}°`;
+
   return (
     <Link
       href={`/cities/${city.id}`}
-      className="focus-visible:ring-ring rounded-2xl outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring group rounded-2xl outline-none focus-visible:ring-2"
     >
-      <Card interactive className="group h-full p-4">
+      <Card
+        interactive
+        className="border-border/80 from-surface/90 via-surface/70 to-surface-muted/60 hover:border-primary/50 relative h-full overflow-hidden bg-gradient-to-b p-4 transition-all duration-300 hover:shadow-[0_0_24px_rgba(56,189,248,0.14)]"
+      >
+        <div className="from-primary/10 absolute right-0 top-0 h-16 w-16 bg-gradient-to-bl via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="flex items-start gap-3">
-          <span className="text-2xl leading-none" aria-hidden>
+          <span
+            className="text-3xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
+            aria-hidden
+          >
             {countryCodeToFlagEmoji(city.countryCode)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{city.name}</p>
-            <p className="text-muted-foreground truncate text-xs">{city.countryCode}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-foreground group-hover:text-primary truncate text-sm font-semibold tracking-tight transition-colors">
+                {city.name}
+              </p>
+              <span className="bg-surface-muted/80 text-muted-foreground rounded px-1.5 py-0 font-mono text-[10px]">
+                {city.countryCode}
+              </span>
+            </div>
+            <p className="text-muted-foreground mt-0.5 truncate font-mono text-xs">{coord}</p>
           </div>
           <ArrowUpRight
-            className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors"
+            className="text-muted-foreground/60 group-hover:text-primary size-4 shrink-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             aria-hidden
           />
         </div>
 
-        <dl className="mt-4 text-xs">
-          <dt className="stat-label">Population</dt>
-          <dd className="numeric mt-0.5 text-sm">{formatCompact(city.population)}</dd>
-        </dl>
+        <div className="border-border/50 mt-3.5 flex items-center justify-between border-t pt-3 text-xs">
+          <div>
+            <span className="stat-label block text-[10px]">Urban Population</span>
+            <span className="numeric text-foreground mt-0.5 text-sm font-medium">
+              {formatCompact(city.population)}
+            </span>
+          </div>
+          <span className="border-primary/30 bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors">
+            Explore Twin →
+          </span>
+        </div>
       </Card>
     </Link>
   );

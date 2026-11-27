@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · Reports',
@@ -37,7 +38,7 @@ async function loadReports(
 ): Promise<{ ok: true; result: PaginatedResult<AdminReport> } | { ok: false; forbidden: boolean }> {
   const page = Number.parseInt(searchParams.page ?? '1', 10) || 1;
   try {
-    const result = await api<PaginatedResult<AdminReport>>('/admin/reports', {
+    const result = await serverApi<PaginatedResult<AdminReport>>('/admin/reports', {
       query: { page, pageSize: 20, status: searchParams.status },
     });
     return { ok: true, result };

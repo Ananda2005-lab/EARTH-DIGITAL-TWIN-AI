@@ -58,6 +58,14 @@ export function throttle<Args extends unknown[]>(fn: (...args: Args) => void, li
   };
 }
 
+/** Two-letter monogram derived from a display name (server and client safe). */
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '??';
+  if (parts.length === 1) return (parts[0] ?? '').slice(0, 2).toUpperCase();
+  return `${(parts[0] ?? '').charAt(0)}${(parts.at(-1) ?? '').charAt(0)}`.toUpperCase();
+}
+
 /** Linear interpolation used across camera and value animations. */
 export function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t;

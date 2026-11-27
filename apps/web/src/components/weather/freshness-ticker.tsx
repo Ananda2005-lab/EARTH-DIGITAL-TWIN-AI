@@ -19,7 +19,8 @@ export function FreshnessTicker({ fetchedAt }: { fetchedAt: string }) {
   if (now === null) return null;
 
   const ageS = Math.max(0, Math.round((now - new Date(fetchedAt).getTime()) / 1000));
-  const label = ageS < 90 ? `${ageS}s` : `${Math.floor(ageS / 60)}m ${String(ageS % 60).padStart(2, '0')}s`;
+  const label =
+    ageS < 90 ? `${ageS}s` : `${Math.floor(ageS / 60)}m ${String(ageS % 60).padStart(2, '0')}s`;
   const stale = ageS > 660; // beyond one cache cycle (10 min) plus grace
 
   return (

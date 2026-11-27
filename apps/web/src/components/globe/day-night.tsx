@@ -31,7 +31,8 @@ export function DayNightTerminator() {
     for (let bearing = 0; bearing <= 360; bearing += TERMINATOR_STEP_DEG) {
       const point = destinationPoint(subsolar, bearing, 90);
       const vector = lngLatToVector3(point, radius);
-      if (previous) positions.push(previous.x, previous.y, previous.z, vector.x, vector.y, vector.z);
+      if (previous)
+        positions.push(previous.x, previous.y, previous.z, vector.x, vector.y, vector.z);
       previous = vector;
     }
 
@@ -43,25 +44,34 @@ export function DayNightTerminator() {
       { lat: -subsolar.lat, lng: ((subsolar.lng + 360) % 360) - 180 },
       1,
     ).normalize();
-    const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), antiSolar);
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      antiSolar,
+    );
 
     return { ringGeometry: ring, shellQuaternion: quaternion };
   }, [subsolar]);
 
-  React.useEffect(
-    () => () => ringGeometry.dispose(),
-    [ringGeometry],
-  );
+  React.useEffect(() => () => ringGeometry.dispose(), [ringGeometry]);
 
   return (
     <group>
-      {/* Night-side dimmer: a hemisphere shell facing the camera. */}
-      <mesh quaternion={shellQuaternion}>
-        <sphereGeometry args={[GLOBE_RADIUS * LAYER_ALTITUDE.shell, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshBasicMaterial color="#020617" transparent opacity={0.45} depthWrite={false} />
+      {/* Night-side dimmer: 96x48 hemisphere shell cleared well above the surface so it never z-fights. */}
+      <mesh quaternion={shellQuaternion} renderOrder={1}>
+        <sphereGeometry
+          args={[GLOBE_RADIUS * LAYER_ALTITUDE.shell, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2]}
+        />
+        <meshBasicMaterial
+          color="#020617"
+          transparent
+          opacity={0.34}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+        />
       </mesh>
       {/* Terminator line. */}
-      <lineSegments geometry={ringGeometry}>
+      <lineSegments geometry={ringGeometry} renderOrder={2}>
         <lineBasicMaterial color="#f8fafc" transparent opacity={0.5} depthWrite={false} />
       </lineSegments>
     </group>

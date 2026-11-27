@@ -11,7 +11,8 @@ import { PageHeader, Section } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · System',
@@ -62,7 +63,7 @@ async function loadStatus(): Promise<
   { ok: true; status: SystemStatus } | { ok: false; forbidden: boolean }
 > {
   try {
-    const status = await api<SystemStatus>('/admin/system');
+    const status = await serverApi<SystemStatus>('/admin/system');
     return { ok: true, status };
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {

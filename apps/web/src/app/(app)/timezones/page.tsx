@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 
 export const metadata: Metadata = {
   title: 'Time Zones',
-  description: 'A live world clock and cross-timezone meeting planner with daylight-saving awareness.',
+  description:
+    'A live world clock and cross-timezone meeting planner with daylight-saving awareness.',
 };
 
 export default function TimezonesPage() {
@@ -19,11 +20,17 @@ export default function TimezonesPage() {
         description="Local time in major cities across every UTC offset, updating every second — plus a meeting planner that finds the hours where everyone is actually awake."
       />
 
-      <Section title="Meeting planner" description="Pick participants, set a proposed time, and see best overlap.">
+      <Section
+        title="Meeting planner"
+        description="Pick participants, set a proposed time, and see best overlap."
+      >
         <MeetingPlanner />
       </Section>
 
-      <Section title="World clock" description="Live local time and day/night status for every UTC offset.">
+      <Section
+        title="World clock"
+        description="Live local time and day/night status for every UTC offset."
+      >
         <WorldClockGrid />
       </Section>
     </PageContainer>

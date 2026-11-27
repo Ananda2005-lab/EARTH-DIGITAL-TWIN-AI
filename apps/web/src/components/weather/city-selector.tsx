@@ -96,7 +96,11 @@ export function CitySelector({ currentCity }: { currentCity?: string }) {
           const res = await fetch(
             `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
           );
-          const json = (await res.json()) as { city?: string; locality?: string; countryCode?: string };
+          const json = (await res.json()) as {
+            city?: string;
+            locality?: string;
+            countryCode?: string;
+          };
           name = json.city || json.locality || name;
           cc = json.countryCode || cc;
         } catch {
@@ -146,7 +150,11 @@ export function CitySelector({ currentCity }: { currentCity?: string }) {
           onClick={useMyLocation}
           className="border-border hover:border-primary/40 text-muted-foreground ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
         >
-          {locating ? <Loader2 className="animate-spin size-3.5" /> : <LocateFixed className="size-3.5" />}
+          {locating ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <LocateFixed className="size-3.5" />
+          )}
           Use my location
         </button>
       </div>
@@ -161,7 +169,7 @@ export function CitySelector({ currentCity }: { currentCity?: string }) {
           aria-label="Search cities worldwide"
         />
         {query.trim().length >= 2 && (
-          <div className="border-border bg-background absolute inset-x-0 top-full z-overlay mt-1 overflow-hidden rounded-lg border shadow-xl">
+          <div className="border-border bg-background z-overlay absolute inset-x-0 top-full mt-1 overflow-hidden rounded-lg border shadow-xl">
             {results.map((place) => (
               <button
                 key={place.id}
@@ -179,7 +187,9 @@ export function CitySelector({ currentCity }: { currentCity?: string }) {
             ))}
             {!searching && results.length === 0 && (
               <p className="text-muted-foreground px-3 py-2 text-sm">
-                {failed ? 'Geocoding service unreachable — try a popular city below.' : 'No places found.'}
+                {failed
+                  ? 'Geocoding service unreachable — try a popular city below.'
+                  : 'No places found.'}
               </p>
             )}
           </div>

@@ -160,7 +160,10 @@ function LayerGroup({
                 <p className="flex items-center gap-1.5 truncate text-xs font-medium">
                   {layer.label}
                   {!isSupported ? (
-                    <Lock className="text-muted-foreground/70 size-3" aria-label="Needs a live feed or API key" />
+                    <Lock
+                      className="text-muted-foreground/70 size-3"
+                      aria-label="Needs a live feed or API key"
+                    />
                   ) : null}
                 </p>
                 {isSupported && count !== undefined ? (
@@ -169,7 +172,9 @@ function LayerGroup({
                     <span className="text-muted-foreground"> · {count.toLocaleString()}</span>
                   </p>
                 ) : (
-                  <p className="text-muted-foreground/80 truncate text-[10px]">{layer.description}</p>
+                  <p className="text-muted-foreground/80 truncate text-[10px]">
+                    {layer.description}
+                  </p>
                 )}
               </div>
               <Switch

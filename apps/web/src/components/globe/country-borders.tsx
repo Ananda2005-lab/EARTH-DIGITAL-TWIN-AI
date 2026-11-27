@@ -5,9 +5,10 @@ import * as THREE from 'three';
 
 import { loadCountryOutlines, type CountryOutline } from './country-geometry';
 import { GLOBE_RADIUS, lngLatToVector3 } from './geo';
+import { LAYER_ALTITUDE } from './scales';
 
-/** Slightly proud of the sphere surface so lines never z-fight with the basemap. */
-const LINE_RADIUS = GLOBE_RADIUS * 1.001;
+/** Slightly proud of the sphere and shell so lines never z-fight with the basemap or dimmer. */
+const LINE_RADIUS = GLOBE_RADIUS * LAYER_ALTITUDE.surface;
 
 /**
  * All 177 country outlines as a single `LineSegments` mesh.

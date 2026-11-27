@@ -11,7 +11,13 @@ import { useRouter } from 'next/navigation';
  * enough for a live "situation room" without hammering upstream providers
  * (all responses are TTL-cached server-side).
  */
-export function AutoRefresh({ children, intervalMs = 60_000 }: { children?: React.ReactNode; intervalMs?: number }) {
+export function AutoRefresh({
+  children,
+  intervalMs = 60_000,
+}: {
+  children?: React.ReactNode;
+  intervalMs?: number;
+}) {
   const router = useRouter();
 
   useEffect(() => {

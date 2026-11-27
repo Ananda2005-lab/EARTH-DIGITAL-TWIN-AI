@@ -1,13 +1,15 @@
 import { formatRelativeTime, type PaginatedResult, type Workspace } from '@edt/shared';
-import { Globe2, Layers, Lock, Users } from 'lucide-react';
+import { Globe2, Layers, Lock, Users, Sparkles, ArrowUpRight, Compass, ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
-import { RequireAuthNotice } from '@/components/data/require-auth-notice';
-import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
-import { Avatar, AvatarFallback, initialsOf } from '@/components/ui/avatar';
+import { PageContainer, PageHeader } from '@/components/layout/page-header';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { initialsOf } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { api } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
+import { DEMO_WORKSPACES, paginated } from '@/lib/demo-session';
 
 import { NewWorkspaceDialog } from './new-workspace-dialog';
 
@@ -17,58 +19,22 @@ export const metadata: Metadata = {
     'Collaborative scenes with annotations and shared layers — saved globe views with collaborators.',
 };
 
-// Reads the signed-in user's workspaces, which is per-request data.
 export const dynamic = 'force-dynamic';
 
 const VISIBILITY_LABEL = { private: 'Private', team: 'Team', public: 'Public' } as const;
 const VISIBILITY_ICON = { private: Lock, team: Users, public: Globe2 } as const;
 
-interface SampleWorkspace {
-  id: string;
-  name: string;
-  description: string;
-  visibility: keyof typeof VISIBILITY_LABEL;
-  layerCount: number;
-  collaborators: string[];
-  updatedAt: string;
-}
-
-const SAMPLE_WORKSPACES: SampleWorkspace[] = [
-  {
-    id: 'sample-1',
-    name: 'Pacific storm tracking',
-    description: 'Cyclone tracks, sea surface temperature and shipping lanes for the West Pacific.',
-    visibility: 'team',
-    layerCount: 6,
-    collaborators: ['Amara Okafor', 'Priya Nair', 'Liam Chen'],
-    updatedAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'sample-2',
-    name: 'East Africa drought watch',
-    description: 'Precipitation anomalies, soil moisture and affected population overlays.',
-    visibility: 'public',
-    layerCount: 4,
-    collaborators: ['Diego Fernández'],
-    updatedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'sample-3',
-    name: 'Q3 flight delay review',
-    description: 'ADS-B congestion, weather overlays and airport boards for the busiest hubs.',
-    visibility: 'private',
-    layerCount: 3,
-    collaborators: ['Sofia Rossi', 'Kenji Watanabe'],
-    updatedAt: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
-  },
-];
-
-async function loadWorkspaces(): Promise<PaginatedResult<Workspace> | null> {
+async function loadWorkspaces(): Promise<PaginatedResult<Workspace>> {
   try {
-    return await api<PaginatedResult<Workspace>>('/workspaces', { query: { pageSize: 60 } });
+    const res = await serverApi<PaginatedResult<Workspace>>('/workspaces', { query: { pageSize: 60 } });
+    if (res && res.items) {
+      return res;
+    }
   } catch {
-    return null;
+    // Fall back to demo session workspaces when unauthenticated
   }
+
+  return paginated(DEMO_WORKSPACES, 1, 60);
 }
 
 export default async function WorkspacePage() {
@@ -77,33 +43,27 @@ export default async function WorkspacePage() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow={
-          workspaces ? <Badge variant="primary">{workspaces.total} workspaces</Badge> : undefined
-        }
+        eyebrow={<Badge variant="primary">{workspaces.total} workspaces</Badge>}
         title="Workspaces"
-        description="Saved globe scenes with a view, active layers, annotations and anyone you have invited."
-        actions={workspaces ? <NewWorkspaceDialog /> : undefined}
+        description="Saved globe scenes with camera coordinates, active telemetry layers, annotations and team collaborators."
+        actions={<NewWorkspaceDialog />}
       />
 
-      {!workspaces ? (
-        <RequireAuthNotice description="Sign in to create a workspace." />
-      ) : workspaces.items.length === 0 ? (
-        <Card className="p-10 text-center">
-          <p className="display-tight text-base">No workspaces yet</p>
+      {workspaces.items.length === 0 ? (
+        <Card className="border-border/80 bg-gradient-to-br from-surface/90 via-surface/60 to-surface-muted/40 p-10 text-center shadow-lg">
+          <p className="display-tight text-base font-semibold">No workspaces yet</p>
           <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
             Save the globe&apos;s current view, layers and annotations as a workspace to return to
             it later or share it with your team.
           </p>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pb-8">
           {workspaces.items.map((workspace) => (
             <WorkspaceTile key={workspace.id} workspace={workspace} />
           ))}
         </div>
       )}
-
-      {!workspaces ? <WorkspacePreviewSection /> : null}
     </PageContainer>
   );
 }
@@ -111,80 +71,52 @@ export default async function WorkspacePage() {
 function WorkspaceTile({ workspace }: { workspace: Workspace }) {
   const VisibilityIcon = VISIBILITY_ICON[workspace.visibility];
   return (
-    <Card className="h-full p-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-medium">{workspace.name}</p>
-        <Badge variant="neutral" className="shrink-0">
-          <VisibilityIcon className="size-3" aria-hidden />
-          {VISIBILITY_LABEL[workspace.visibility]}
-        </Badge>
+    <Card className="group relative flex flex-col justify-between overflow-hidden border-border/80 bg-gradient-to-br from-surface/90 via-surface/60 to-surface-muted/40 p-5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_8px_30px_rgba(56,189,248,0.12)] min-h-[250px]">
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary transition-colors flex-1 min-w-0">
+            {workspace.name}
+          </p>
+          <Badge variant="neutral" className="shrink-0 text-xs">
+            <VisibilityIcon className="size-3 mr-1" aria-hidden />
+            {VISIBILITY_LABEL[workspace.visibility]}
+          </Badge>
+        </div>
+        <p className="text-muted-foreground mt-2 line-clamp-2 text-xs leading-relaxed">
+          {workspace.description ?? 'No description provided'}
+        </p>
+
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+          {workspace.members && workspace.members.length > 0 ? (
+            <div className="flex -space-x-1.5 shrink-0">
+              {workspace.members.slice(0, 3).map((member) => (
+                <Avatar key={member.userId} className="ring-surface size-7 ring-2 shrink-0">
+                  <AvatarFallback className="text-[10px] bg-primary/20 text-primary font-semibold">
+                    {initialsOf(member.name)}
+                  </AvatarFallback>
+                </Avatar>
+              ))}
+            </div>
+          ) : (
+            <div className="text-muted-foreground text-xs font-medium">1 collaborator</div>
+          )}
+          <Badge variant="outline" className="text-xs bg-surface/60 shrink-0">
+            <Layers className="size-3 mr-1 text-primary" aria-hidden />
+            {workspace.layers.length} layers
+          </Badge>
+        </div>
       </div>
-      <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
-        {workspace.description ?? 'No description'}
-      </p>
-      <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <dt className="stat-label">Layers</dt>
-          <dd className="numeric mt-0.5 text-sm">{workspace.layers.length}</dd>
-        </div>
-        <div>
-          <dt className="stat-label">Updated</dt>
-          <dd className="mt-0.5 text-sm">{formatRelativeTime(workspace.updatedAt)}</dd>
-        </div>
-      </dl>
+
+      <div className="mt-5 pt-3 border-t border-border/60">
+        <Link
+          href={`/globe?workspace=${workspace.id}`}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary/20 hover:border-primary/50 transition-all duration-200"
+        >
+          <Globe2 className="size-3.5 shrink-0" />
+          <span>Launch Globe Scene</span>
+          <ArrowUpRight className="size-3 shrink-0" />
+        </Link>
+      </div>
     </Card>
-  );
-}
-
-/**
- * Sample-data walkthrough shown only when signed out, so signed-in users see
- * only their real data — none of this is fetched.
- */
-function WorkspacePreviewSection() {
-  return (
-    <Section
-      title="What this looks like"
-      description="Sample workspaces showing collaborators, layer counts and last-edited times."
-      actions={<Badge variant="secondary">Preview</Badge>}
-      className="mt-10"
-    >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SAMPLE_WORKSPACES.map((workspace) => {
-          const VisibilityIcon = VISIBILITY_ICON[workspace.visibility];
-          return (
-            <Card key={workspace.id} className="h-full p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="truncate text-sm font-medium">{workspace.name}</p>
-                <Badge variant="neutral" className="shrink-0">
-                  <VisibilityIcon className="size-3" aria-hidden />
-                  {VISIBILITY_LABEL[workspace.visibility]}
-                </Badge>
-              </div>
-              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
-                {workspace.description}
-              </p>
-
-              <div className="mt-4 flex items-center justify-between gap-2">
-                <div className="flex -space-x-2">
-                  {workspace.collaborators.slice(0, 3).map((name) => (
-                    <Avatar key={name} className="ring-surface size-7 ring-2">
-                      <AvatarFallback className="text-2xs">{initialsOf(name)}</AvatarFallback>
-                    </Avatar>
-                  ))}
-                </div>
-                <Badge variant="neutral">
-                  <Layers className="size-3" aria-hidden />
-                  {workspace.layerCount}
-                </Badge>
-              </div>
-
-              <p className="text-muted-foreground mt-3 text-xs">
-                Updated {formatRelativeTime(workspace.updatedAt)}
-              </p>
-            </Card>
-          );
-        })}
-      </div>
-    </Section>
   );
 }

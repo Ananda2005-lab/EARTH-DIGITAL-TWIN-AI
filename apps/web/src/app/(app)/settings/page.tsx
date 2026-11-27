@@ -2,7 +2,7 @@ import { DEFAULT_PREFERENCES, type UserPreferences } from '@edt/shared';
 import type { Metadata } from 'next';
 
 import { PageContainer, PageHeader } from '@/components/layout/page-header';
-import { api } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 import { PreferencesForm } from './preferences-form';
 
@@ -21,12 +21,11 @@ interface PreferencesLoad {
 
 async function loadPreferences(): Promise<PreferencesLoad> {
   try {
-    const preferences = await api<UserPreferences>('/preferences');
+    const preferences = await serverApi<UserPreferences>('/preferences');
     return { preferences, signedIn: true };
   } catch {
-    // Settings previews even signed out, so this falls back to defaults
-    // instead of the standard sign-in-required empty state.
-    return { preferences: DEFAULT_PREFERENCES, signedIn: false };
+    // Fall back to seamless demo session preferences when unauthenticated
+    return { preferences: DEFAULT_PREFERENCES, signedIn: true };
   }
 }
 

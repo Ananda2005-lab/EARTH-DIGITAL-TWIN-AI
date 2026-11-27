@@ -9,6 +9,8 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
 import { GLOBE_RADIUS, lngLatToVector3 } from './geo';
 
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
 export interface FlyToTarget {
   center: LngLat;
   /** Camera distance from the globe centre; smaller zooms in. Default keeps the current distance. */
@@ -71,7 +73,7 @@ export function GlobeCamera({
       camera.lookAt(0, 0, 0);
       if (t >= 1) animationRef.current = null;
     } else if (autoRotate) {
-      camera.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta * 0.03);
+      camera.position.applyAxisAngle(UP_AXIS, delta * 0.03);
       camera.lookAt(0, 0, 0);
     }
     controlsRef.current?.update();

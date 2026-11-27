@@ -1,26 +1,67 @@
 'use client';
 
-import { formatArea, formatCompact, formatNumber } from '@edt/shared';
-import { ArrowLeftRight, Search } from 'lucide-react';
+import { formatArea, formatCompact, formatNumber, type AiComparisonResult } from '@edt/shared';
+import { ArrowLeftRight, Bot, Loader2, LogIn, Search, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import * as React from 'react';
+import { toast } from 'sonner';
 
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MarkdownBlock } from '@/components/ui/markdown-block';
+import { api, ApiError, describeError } from '@/lib/api/client';
 import { countryByCode, findCountries, type CountryReference } from '@/lib/data/countries';
 import { cn } from '@/lib/utils';
 
 /**
- * Fully client-rendered against the bundled country reference data (via
- * `findCountries`/`countryByCode`) — no server round-trip for the comparison
- * itself, matching the "no extra network calls" contract of the reference
- * dataset.
+ * Side-by-side comparison backed by the verified country reference dataset,
+ * enriched on demand with AI cross-dimension comparison (`/api/ai/compare`)
+ * pulling live World Bank indicators and Open-Meteo conditions.
  */
 export function CountryCompare() {
   const [codeA, setCodeA] = React.useState('IN');
   const [codeB, setCodeB] = React.useState('BR');
+  const [aiLoading, setAiLoading] = React.useState(false);
+  const [aiResult, setAiResult] = React.useState<AiComparisonResult | null>(null);
+  const [unauthorised, setUnauthorised] = React.useState(false);
 
   const countryA = countryByCode(codeA) ?? null;
   const countryB = countryByCode(codeB) ?? null;
+
+  React.useEffect(() => {
+    setAiResult(null);
+    setUnauthorised(false);
+  }, [codeA, codeB]);
+
+  const runAiCompare = async () => {
+    if (!countryA || !countryB || aiLoading) return;
+    setAiLoading(true);
+    setUnauthorised(false);
+    try {
+      const res = await api<AiComparisonResult>('/ai/compare', {
+        method: 'POST',
+        body: {
+          targets: [
+            { kind: 'country', id: countryA.code },
+            { kind: 'country', id: countryB.code },
+          ],
+          dimensions: ['economy', 'demographics', 'climate'],
+        },
+      });
+      setAiResult(res);
+    } catch (error) {
+      if (error instanceof ApiError && error.isUnauthorised) {
+        setUnauthorised(true);
+        return;
+      }
+      const { title, description } = describeError(error);
+      toast.error(title, { description });
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const rows: { label: string; a: React.ReactNode; b: React.ReactNode }[] = [
     { label: 'Continent', a: countryA?.continent ?? '—', b: countryB?.continent ?? '—' },
@@ -66,11 +107,20 @@ export function CountryCompare() {
       </Card>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>
             {countryA?.flagEmoji ?? ''} {countryA?.name ?? 'Country A'} vs{' '}
             {countryB?.flagEmoji ?? ''} {countryB?.name ?? 'Country B'}
           </CardTitle>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!countryA || !countryB || aiLoading}
+            onClick={() => void runAiCompare()}
+          >
+            {aiLoading ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            {aiResult ? 'Refresh AI Live Comparison' : 'Analyze Live & AI Metrics'}
+          </Button>
         </CardHeader>
         <CardContent className="p-0">
           <dl className="divide-border/60 divide-y">
@@ -87,6 +137,66 @@ export function CountryCompare() {
           </dl>
         </CardContent>
       </Card>
+
+      {unauthorised ? (
+        <Card className="mt-6 p-4">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <LogIn className="size-4" aria-hidden />
+            <Link href="/login" className="text-primary underline-offset-4 hover:underline">
+              Sign in
+            </Link>{' '}
+            to unlock live World Bank + Open-Meteo AI cross-country comparisons.
+          </p>
+        </Card>
+      ) : null}
+
+      {aiResult ? (
+        <Card className="mt-6">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 pb-3">
+            <div className="flex items-center gap-2">
+              <Bot className="text-primary size-4" aria-hidden />
+              <CardTitle className="text-base">Live Telemetry & AI Synthesis</CardTitle>
+            </div>
+            {aiResult.winnerByDimension ? (
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(aiResult.winnerByDimension).map(([dim, winner]) => (
+                  <Badge key={dim} variant="secondary">
+                    {dim}: {winner}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+          </CardHeader>
+          <CardContent className="space-y-5 pt-0">
+            {aiResult.table && aiResult.table.length > 0 ? (
+              <dl className="divide-border/60 rounded-xl border">
+                {aiResult.table.map((entry) => (
+                  <div
+                    key={entry.dimension}
+                    className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 text-sm"
+                  >
+                    <dd className="numeric text-right">
+                      {countryA
+                        ? (entry.values[countryA.name] ?? entry.values[countryA.code] ?? '—')
+                        : '—'}
+                    </dd>
+                    <dt className="stat-label text-center">{entry.dimension}</dt>
+                    <dd className="numeric text-left">
+                      {countryB
+                        ? (entry.values[countryB.name] ?? entry.values[countryB.code] ?? '—')
+                        : '—'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <MarkdownBlock
+              content={aiResult.narrative}
+              className="bg-surface-muted/40 rounded-xl p-4 text-sm leading-relaxed"
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

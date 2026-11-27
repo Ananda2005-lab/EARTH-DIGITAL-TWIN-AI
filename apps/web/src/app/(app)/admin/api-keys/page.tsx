@@ -9,7 +9,8 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · API Keys',
@@ -23,7 +24,7 @@ async function loadKeys(): Promise<
   { ok: true; keys: ApiKeyRecord[] } | { ok: false; forbidden: boolean }
 > {
   try {
-    const keys = await api<ApiKeyRecord[]>('/admin/system/api-keys', {
+    const keys = await serverApi<ApiKeyRecord[]>('/admin/system/api-keys', {
       query: { includeRevoked: true },
     });
     return { ok: true, keys };

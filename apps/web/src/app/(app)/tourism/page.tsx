@@ -3,6 +3,7 @@ import { ArrowUpRight, Compass } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { AiAnalystCard } from '@/components/data/ai-analyst-card';
 import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -104,39 +105,59 @@ export default async function TourismPage() {
     <PageContainer>
       <PageHeader
         eyebrow={
-          <Badge variant="warning">
+          <Badge variant="primary">
             <Compass className="size-3" aria-hidden />
-            Visitor-flow analytics: roadmap
+            {countries.length} territories
           </Badge>
         }
-        title="Tourism"
-        description="A curated look at globally recognised destinations, plus region-by-region exploration of every country. Visitor arrival and seasonality analytics are not wired up to live data yet, so no fabricated statistics appear here."
+        title="Tourism & Destinations"
+        description="UNESCO World Heritage highlights, regional country profiles, live local conditions, and AI itinerary planning."
+      />
+
+      <AiAnalystCard
+        title="AI Destination & Travel Planner"
+        description="Generate grounded itineraries using current weather, currency, language, and country facts."
+        prompts={[
+          'Plan a 5-day trip to Iceland with current weather conditions',
+          'Plan a 5-day trip to Peru focusing on Machu Picchu and Cusco',
+          'Plan a cultural trip to Japan',
+        ]}
       />
 
       <Section
         title="Curated world destinations"
-        description="A hand-picked set of well-known UNESCO World Heritage Sites and landmark destinations, one per region."
+        description="UNESCO World Heritage Sites and landmark destinations linked directly to live country data."
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {CURATED_DESTINATIONS.map((destination) => {
             const country = countryByCode(destination.countryCode);
             return (
-              <Card key={destination.name} className="h-full p-4">
-                <div className="flex items-start gap-2">
-                  <span className="text-xl leading-none" aria-hidden>
-                    {country?.flagEmoji ?? '🌍'}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium leading-tight">{destination.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {country?.name ?? destination.countryCode}
-                    </p>
+              <Link
+                key={destination.name}
+                href={`/countries/${destination.countryCode.toLowerCase()}`}
+                className="focus-visible:ring-ring rounded-2xl outline-none focus-visible:ring-2"
+              >
+                <Card interactive className="group h-full p-4">
+                  <div className="flex items-start gap-2">
+                    <span className="text-xl leading-none" aria-hidden>
+                      {country?.flagEmoji ?? '🌍'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium leading-tight">{destination.name}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {country?.name ?? destination.countryCode}
+                      </p>
+                    </div>
+                    <ArrowUpRight
+                      className="text-muted-foreground group-hover:text-primary size-3.5 shrink-0 transition-colors"
+                      aria-hidden
+                    />
                   </div>
-                </div>
-                <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
-                  {destination.description}
-                </p>
-              </Card>
+                  <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
+                    {destination.description}
+                  </p>
+                </Card>
+              </Link>
             );
           })}
         </div>

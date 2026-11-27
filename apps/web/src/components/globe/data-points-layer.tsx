@@ -70,8 +70,7 @@ export function extractPoints(payload: unknown, out: GlobePoint[] = []): GlobePo
       const id =
         (['icao24', 'mmsi', 'id', 'code', 'icao', 'iata', 'name']
           .map((key) => record[key])
-          .find((value) => typeof value === 'string') as string | undefined) ??
-        String(out.length);
+          .find((value) => typeof value === 'string') as string | undefined) ?? String(out.length);
       const label =
         (['callsign', 'name', 'label', 'title']
           .map((key) => record[key])
@@ -94,13 +93,7 @@ export function extractPoints(payload: unknown, out: GlobePoint[] = []): GlobePo
   return out;
 }
 
-export function DataPointsLayer({
-  layerId,
-  color,
-}: {
-  layerId: string;
-  color: string;
-}) {
+export function DataPointsLayer({ layerId, color }: { layerId: string; color: string }) {
   const source = LIVE_SOURCES[layerId];
   const [points, setPoints] = React.useState<GlobePoint[]>([]);
 

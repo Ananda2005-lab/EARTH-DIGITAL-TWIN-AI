@@ -71,7 +71,12 @@ export function DailyOutlook({ days }: { days: WeatherDaily[] }) {
           const Icon = CONDITION_ICONS[d.condition] ?? Cloud;
           const active = index === selected;
           return (
-            <button key={d.date} type="button" onClick={() => setSelected(index)} className="text-left">
+            <button
+              key={d.date}
+              type="button"
+              onClick={() => setSelected(index)}
+              className="text-left"
+            >
               <Card
                 className={
                   active
@@ -80,7 +85,10 @@ export function DailyOutlook({ days }: { days: WeatherDaily[] }) {
                 }
               >
                 <p className="text-sm font-medium">
-                  {new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit' })}
+                  {new Date(d.date).toLocaleDateString('en-GB', {
+                    weekday: 'short',
+                    day: '2-digit',
+                  })}
                 </p>
                 <Icon className="text-primary mt-2 size-5" aria-hidden />
                 <p className="numeric mt-2 text-sm font-semibold">
@@ -107,7 +115,7 @@ export function DailyOutlook({ days }: { days: WeatherDaily[] }) {
             </h3>
             <p className="text-muted-foreground text-xs">tap any day above to inspect it</p>
           </div>
-          <dl className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6 text-sm">
+          <dl className="grid gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <dt className="stat-label flex items-center gap-1">
                 <Sunrise className="text-primary size-3.5" /> Sunrise
@@ -122,7 +130,9 @@ export function DailyOutlook({ days }: { days: WeatherDaily[] }) {
             </div>
             <div>
               <dt className="stat-label">Daylight</dt>
-              <dd className="numeric mt-1 text-base font-semibold">{formatDaylight(day.daylight)}</dd>
+              <dd className="numeric mt-1 text-base font-semibold">
+                {formatDaylight(day.daylight)}
+              </dd>
             </div>
             <div>
               <dt className="stat-label flex items-center gap-1">
@@ -144,14 +154,16 @@ export function DailyOutlook({ days }: { days: WeatherDaily[] }) {
               </dt>
               <dd className="numeric mt-1 text-base font-semibold">
                 {Math.round(day.windSpeedMax)} km/h
-                <span className="text-muted-foreground ml-1 text-xs">gust {Math.round(day.windGustMax)}</span>
+                <span className="text-muted-foreground ml-1 text-xs">
+                  gust {Math.round(day.windGustMax)}
+                </span>
               </dd>
             </div>
           </dl>
           <p className="text-muted-foreground mt-4 flex items-center gap-1 text-xs">
             <Gauge className="size-3.5" />
-            Rain chance {day.precipitationProbability}% · high {Math.round(day.temperatureMax)}°C / low{' '}
-            {Math.round(day.temperatureMin)}°C
+            Rain chance {day.precipitationProbability}% · high {Math.round(day.temperatureMax)}°C /
+            low {Math.round(day.temperatureMin)}°C
           </p>
         </Card>
       )}

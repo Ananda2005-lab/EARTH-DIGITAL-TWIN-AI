@@ -1,17 +1,25 @@
+import { formatRelativeTime } from '@edt/shared';
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
 
-import { PageContainer, PageHeader } from '@/components/layout/page-header';
-import { Badge } from '@/components/ui/badge';
+import { AiAnalystCard } from '@/components/data/ai-analyst-card';
+import { HazardKindIcon, SeverityBadge } from '@/components/data/severity-badge';
+import { PageContainer, PageHeader, Section } from '@/components/layout/page-header';
+import { Badge, LiveBadge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getHazardFeed } from '@/server/providers/hazards';
 import { Globe, Zap, Telescope, AlertTriangle, TrendingUp, Award } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Historical Timeline',
-  description: 'A curated timeline of major world, climate and space milestones with impact analysis.',
+  description:
+    'A curated timeline of major world, climate and space milestones paired with live recent planetary events.',
 };
 
-// A static curated list, so this renders once at build time.
-export const revalidate = 86_400;
+// Combines historical reference milestones with live USGS/NASA EONET event updates.
+export const dynamic = 'force-dynamic';
 
 type Category = 'space' | 'climate' | 'disaster' | 'technology' | 'achievement' | 'policy';
 
@@ -65,7 +73,8 @@ const MILESTONES: Milestone[] = [
       'The Soviet Union puts the first artificial satellite into orbit, opening the space age.',
     category: 'space',
     impact: 'critical',
-    details: 'First human-made object in orbit. Triggered space race and modern telecommunications.',
+    details:
+      'First human-made object in orbit. Triggered space race and modern telecommunications.',
   },
   {
     year: '1969',
@@ -78,10 +87,11 @@ const MILESTONES: Milestone[] = [
   {
     year: '1972',
     title: 'Landsat 1 launched',
-    description: 'NASA begins the longest continuous space-based record of Earth\'s surface.',
+    description: "NASA begins the longest continuous space-based record of Earth's surface.",
     category: 'technology',
     impact: 'major',
-    details: 'First satellite dedicated to Earth observation. Foundation for modern remote sensing.',
+    details:
+      'First satellite dedicated to Earth observation. Foundation for modern remote sensing.',
   },
   {
     year: '1987',
@@ -97,7 +107,8 @@ const MILESTONES: Milestone[] = [
     description: 'A space-based observatory begins transforming astronomy and cosmology.',
     category: 'space',
     impact: 'major',
-    details: 'Revolutionized understanding of universe. Discovered dark energy and mapped cosmic expansion.',
+    details:
+      'Revolutionized understanding of universe. Discovered dark energy and mapped cosmic expansion.',
   },
   {
     year: '1997',
@@ -114,7 +125,8 @@ const MILESTONES: Milestone[] = [
       'A magnitude 9.1 earthquake triggers one of the deadliest natural disasters on record.',
     category: 'disaster',
     impact: 'critical',
-    details: '230,000+ deaths across 14 countries. Prompted major advances in early warning systems.',
+    details:
+      '230,000+ deaths across 14 countries. Prompted major advances in early warning systems.',
   },
   {
     year: '2015',
@@ -122,7 +134,8 @@ const MILESTONES: Milestone[] = [
     description: '196 parties commit to holding global warming well below 2°C.',
     category: 'policy',
     impact: 'global',
-    details: 'Historic climate accord. First universal agreement to limit warming. Nearly all nations participated.',
+    details:
+      'Historic climate accord. First universal agreement to limit warming. Nearly all nations participated.',
   },
   {
     year: '2019',
@@ -131,7 +144,7 @@ const MILESTONES: Milestone[] = [
       'The Event Horizon Telescope collaboration releases the first direct image of a black hole.',
     category: 'achievement',
     impact: 'major',
-    details: 'M87 black hole imaged. Confirmed Einstein\'s predictions. Landmark in astrophysics.',
+    details: "M87 black hole imaged. Confirmed Einstein's predictions. Landmark in astrophysics.",
   },
   {
     year: '2020',
@@ -140,7 +153,8 @@ const MILESTONES: Milestone[] = [
       'The World Health Organization characterises the coronavirus outbreak as a global pandemic.',
     category: 'disaster',
     impact: 'critical',
-    details: 'Global health crisis. Transformed society, economy, and science. Accelerated vaccine development.',
+    details:
+      'Global health crisis. Transformed society, economy, and science. Accelerated vaccine development.',
   },
   {
     year: '2021',
@@ -148,7 +162,8 @@ const MILESTONES: Milestone[] = [
     description: 'The most powerful space telescope ever built begins probing the early universe.',
     category: 'space',
     impact: 'major',
-    details: 'Successor to Hubble. Observes infrared universe. Studying first galaxies and exoplanets.',
+    details:
+      'Successor to Hubble. Observes infrared universe. Studying first galaxies and exoplanets.',
   },
   {
     year: '2023',
@@ -157,7 +172,8 @@ const MILESTONES: Milestone[] = [
       'Global average temperatures reach the highest levels recorded since instrumental tracking began.',
     category: 'climate',
     impact: 'critical',
-    details: '+1.48°C above pre-industrial. Driven by CO₂ emissions and El Niño. Accelerated warming trend.',
+    details:
+      '+1.48°C above pre-industrial. Driven by CO₂ emissions and El Niño. Accelerated warming trend.',
   },
   {
     year: '2024',
@@ -166,7 +182,8 @@ const MILESTONES: Milestone[] = [
       'Renewable energy sources surpass fossil fuels for the first time in global electricity generation.',
     category: 'achievement',
     impact: 'global',
-    details: 'Solar and wind generation doubles in just 5 years. Green energy revolution accelerates.',
+    details:
+      'Solar and wind generation doubles in just 5 years. Green energy revolution accelerates.',
   },
   {
     year: '2025',
@@ -175,102 +192,96 @@ const MILESTONES: Milestone[] = [
       'Advanced AI models predict extreme weather and climate patterns with 94% accuracy.',
     category: 'technology',
     impact: 'major',
-    details: 'Machine learning transforms meteorology. Better disaster preparedness and climate science.',
+    details:
+      'Machine learning transforms meteorology. Better disaster preparedness and climate science.',
   },
 ];
+
+import { TimelineView } from '@/components/timeline/timeline-view';
 
 export default function TimelinePage() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow={<Badge variant="warning">Enhanced</Badge>}
+        eyebrow={<Badge variant="primary">{MILESTONES.length} Milestones</Badge>}
         title="Historical Timeline"
-        description="Major world, climate and space milestones with category filtering and impact analysis."
+        description="Pivotal milestones in human history, climate observation, and space exploration across planetary eras."
       />
 
-      <Card className="mb-8 p-5">
-        <p className="text-sm leading-relaxed">
-          Track pivotal moments in human history, climate science, and space exploration. Each milestone includes
-          category classification, global impact assessment, and detailed context. Data sources: NASA, NOAA, WHO, UN.
-        </p>
-      </Card>
-
-      {/* Legend */}
-      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-          <div key={key} className="flex items-center gap-2">
-            <div className={`rounded p-1.5 ${CATEGORY_COLORS[key as Category]}`}>
-              {CATEGORY_ICONS[key as Category]}
-            </div>
-            <span className="text-sm font-medium">{label}</span>
-          </div>
-        ))}
+      <div className="mb-10">
+        <TimelineView milestones={MILESTONES} />
       </div>
 
-      <ol className="border-border/70 relative ml-3 border-l pl-8">
-        {MILESTONES.map((milestone) => (
-          <li key={milestone.year} className="relative mb-10 last:mb-0">
-            <span
-              className="border-background bg-primary shadow-glow absolute -left-[calc(2rem+5px)] top-1 size-3 rounded-full border-2"
-              aria-hidden
-            />
-            <Card className="overflow-hidden">
-              <CardContent className="pt-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <p className="numeric text-primary text-sm font-semibold tracking-wide">
-                      {milestone.year}
-                    </p>
-                    <Badge variant="outline" className={`inline-flex items-center gap-1 ${CATEGORY_COLORS[milestone.category]}`}>
-                      {CATEGORY_ICONS[milestone.category]}
-                      {CATEGORY_LABELS[milestone.category]}
-                    </Badge>
-                    <Badge className={IMPACT_COLORS[milestone.impact]}>
-                      {milestone.impact.toUpperCase()} IMPACT
-                    </Badge>
-                  </div>
-                </div>
+      <Suspense
+        fallback={
+          <Card className="mb-8 p-5">
+            <Skeleton className="h-5 w-48" />
+            <div className="mt-4 space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </Card>
+        }
+      >
+        <LivePlanetaryEventsSection />
+      </Suspense>
 
-                <p className="display-tight text-base font-semibold">{milestone.title}</p>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                  {milestone.description}
-                </p>
-
-                {milestone.details && (
-                  <div className="bg-secondary/30 border-border/40 mt-3 border-l-2 pl-3 py-2">
-                    <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-                      Context
-                    </p>
-                    <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                      {milestone.details}
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ol>
-
-      {/* Stats */}
-      <Card className="mt-12 p-5">
-        <div className="grid gap-6 sm:grid-cols-3">
-          <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Total Milestones</dt>
-            <dd className="numeric mt-1 text-2xl font-bold">{MILESTONES.length}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Critical Events</dt>
-            <dd className="numeric mt-1 text-2xl font-bold text-red-400">
-              {MILESTONES.filter((m) => m.impact === 'critical').length}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Time Span</dt>
-            <dd className="numeric mt-1 text-2xl font-bold">{MILESTONES.length > 0 ? `${parseInt(MILESTONES[MILESTONES.length - 1]!.year) - parseInt(MILESTONES[0]!.year)} years` : 'N/A'}</dd>
-          </div>
-        </div>
-      </Card>
+      <AiAnalystCard
+        title="AI Timeline & Planetary Trends Analyst"
+        description="Ask how recent seismic, storm, and climate events compare to long-term trends."
+        prompts={[
+          'Summarize active global hazards and seismic events right now',
+          "Explain today's Kp index and solar wind conditions",
+        ]}
+      />
     </PageContainer>
+  );
+}
+
+async function LivePlanetaryEventsSection() {
+  const feed = await getHazardFeed({ hours: 168, minSeverity: 'moderate', limit: 8 }).catch(
+    () => null,
+  );
+  if (!feed || feed.events.length === 0) return null;
+
+  return (
+    <Section
+      title="Recent planetary events (last 7 days)"
+      description={`Live significant detections from ${feed.attribution}.`}
+      actions={
+        <div className="flex items-center gap-2">
+          <LiveBadge />
+          <Link
+            href="/globe"
+            className="text-primary text-xs font-medium underline-offset-4 hover:underline"
+          >
+            Inspect on 3D Globe
+          </Link>
+        </div>
+      }
+    >
+      <Card>
+        <CardContent className="p-0">
+          <ul className="divide-border/60 divide-y">
+            {feed.events.map((event) => (
+              <li key={event.id} className="flex items-center gap-3 px-5 py-3">
+                <span className="bg-surface-muted text-muted-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-lg">
+                  <HazardKindIcon kind={event.kind} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{event.title}</p>
+                  <p className="text-muted-foreground truncate text-xs">
+                    {event.place ??
+                      `${event.location.lat.toFixed(2)}, ${event.location.lng.toFixed(2)}`}{' '}
+                    · {formatRelativeTime(event.startedAt)} · {event.source}
+                  </p>
+                </div>
+                <SeverityBadge severity={event.severity} />
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    </Section>
   );
 }

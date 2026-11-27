@@ -1,6 +1,6 @@
 import type { BBox, Seaport, VesselFeed, VesselKind, VesselState } from '@edt/shared';
 import { bboxContains, haversineDistance } from '@edt/shared';
-import { fetchUpstream } from '../http';
+import { api } from '@/lib/api/client';
 import { cached, cacheKey } from '../cache';
 
 /**
@@ -404,36 +404,15 @@ export async function getVessels(
   options: { bbox?: BBox; limit?: number } = {},
 ): Promise<VesselFeed> {
   const { bbox, limit = 1000 } = options;
-  const apiBase = process.env.API_BASE_URL;
-  const configured = Boolean(process.env.AISSTREAM_API_KEY);
-  const key = cacheKey('ais:snapshot', { bbox: bbox?.join(',') ?? 'global' });
-
-  if (!apiBase || !configured) {
-    return {
-      vessels: [],
-      total: 0,
-      bbox,
-      attribution: 'AIS relay not configured — set AISSTREAM_API_KEY on the gateway',
-      fetchedAt: new Date().toISOString(),
-    };
-  }
+  const key = cacheKey('ais:snapshot', { bbox: bbox?.join(',') ?? 'global', limit });
 
   return cached(key, 20, async () => {
     try {
-      const url = new URL(`${apiBase.replace(/\/$/, '')}/ships/live`);
-      if (bbox) url.searchParams.set('bbox', bbox.join(','));
-      url.searchParams.set('limit', String(limit));
-      const raw = await fetchUpstream<{ data: VesselFeed }>(url.toString(), {
-        provider: 'AIS relay',
+      const feed = await api<VesselFeed>('/ships', {
+        query: { bbox: bbox?.join(','), limit },
         revalidate: 20,
-        retries: 1,
+        signal: AbortSignal.timeout(4000),
       });
-      const feed = raw.data ?? {
-        vessels: [],
-        total: 0,
-        attribution: 'AIS relay',
-        fetchedAt: new Date().toISOString(),
-      };
       const vessels = bbox
         ? feed.vessels.filter((v) => bboxContains(bbox, v.position))
         : feed.vessels;

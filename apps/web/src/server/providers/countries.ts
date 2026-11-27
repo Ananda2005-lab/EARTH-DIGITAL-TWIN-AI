@@ -1,6 +1,6 @@
 import type { CountryDetail, CountrySummary, IndicatorSeries } from '@edt/shared';
 import { buildUrl, fetchUpstream } from '../http';
-import { cached, cacheKey } from '../cache';
+import { cached, cachedSwr, cacheKey } from '../cache';
 import { COUNTRIES, countryByCode, countrySummary, flagSvgUrl } from '@/lib/data/countries';
 
 const WORLD_BANK = 'https://api.worldbank.org/v2';
@@ -410,7 +410,7 @@ export async function getCountry(code: string): Promise<CountryDetail | null> {
   if (!reference) return null;
 
   const key = cacheKey('country:detail', { code: reference.code });
-  return cached(key, 21_600, async () => {
+  return cachedSwr(key, 21_600, 86_400, async () => {
     const entries = Object.entries(INDICATORS) as [IndicatorKey, string][];
     const results = await Promise.all(
       entries.map(async ([field, indicator]) => {
@@ -490,7 +490,7 @@ export interface WikiSummary {
 
 export async function getWikipediaSummary(title: string): Promise<WikiSummary | null> {
   const key = cacheKey('wikipedia:summary', { title });
-  return cached(key, 86_400, async () => {
+  return cachedSwr(key, 86_400, 259_200, async () => {
     const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}?redirect=true`;
     try {
       const raw = await fetchUpstream<{
@@ -537,7 +537,7 @@ export async function getRanking(
   timeoutMs?: number,
 ): Promise<RankingRow[]> {
   const key = cacheKey('worldbank:ranking', { indicator, direction, limit, continent });
-  return cached(key, 86_400, async () => {
+  return cachedSwr(key, 86_400, 259_200, async () => {
     const url = buildUrl(`${WORLD_BANK}/country/all/indicator/${indicator}`, {
       format: 'json',
       per_page: 20_000,
@@ -574,7 +574,7 @@ export async function getRanking(
 /** Scatter data for the correlation explorer: two indicators joined by country. */
 export async function getCorrelation(x: string, y: string, continent?: string, timeoutMs?: number) {
   const key = cacheKey('worldbank:correlation', { x, y, continent });
-  return cached(key, 86_400, async () => {
+  return cachedSwr(key, 86_400, 259_200, async () => {
     const [xs, ys] = await Promise.all([
       getRanking(x, 'desc', 250, continent, timeoutMs),
       getRanking(y, 'desc', 250, continent, timeoutMs),

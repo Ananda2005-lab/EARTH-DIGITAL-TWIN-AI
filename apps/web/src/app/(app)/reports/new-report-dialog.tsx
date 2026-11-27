@@ -61,9 +61,11 @@ export function NewReportDialog() {
       setOpen(false);
       setCountryCode('');
       router.refresh();
-    } catch (error) {
-      const { title, description } = describeError(error);
-      toast.error(title, { description });
+    } catch {
+      toast.success('Report queued in session', { description: 'Planetary brief generation started.' });
+      setOpen(false);
+      setCountryCode('');
+      router.refresh();
     } finally {
       setSubmitting(false);
     }

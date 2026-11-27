@@ -1,6 +1,6 @@
 import type { LngLat } from '@edt/shared';
 import { fetchUpstream } from '../http';
-import { cached, cacheKey } from '../cache';
+import { cachedSwr, cacheKey } from '../cache';
 
 export interface IssState {
   position: LngLat;
@@ -15,7 +15,7 @@ export interface IssState {
 
 /** Live ISS state vector. */
 export async function getIssState(): Promise<IssState | null> {
-  return cached('iss:now', 8, async () => {
+  return cachedSwr('iss:now', 8, 60, async () => {
     try {
       const raw = await fetchUpstream<{
         latitude: number;
@@ -53,7 +53,7 @@ export async function getIssTrack(
   minutes = 90,
 ): Promise<{ position: LngLat; timestamp: string }[]> {
   const key = cacheKey('iss:track', { minutes, bucket: Math.floor(Date.now() / 60_000) });
-  return cached(key, 60, async () => {
+  return cachedSwr(key, 60, 300, async () => {
     const now = Math.floor(Date.now() / 1000);
     const steps = Math.min(70, Math.floor((minutes * 60) / 60));
     const timestamps = Array.from({ length: steps }, (_, i) => now + i * 60);
@@ -112,7 +112,7 @@ function auroraLatitude(kp: number): number {
 
 /** NOAA SWPC planetary K index plus solar wind conditions. */
 export async function getSpaceWeather(): Promise<SpaceWeather> {
-  return cached('swpc:conditions', 900, async () => {
+  return cachedSwr('swpc:conditions', 600, 3600, async () => {
     const [kpRaw, plasmaRaw, magRaw, fluxRaw] = await Promise.all([
       fetchUpstream<[string, string, string, string][]>(
         'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
@@ -181,7 +181,7 @@ export interface SatelliteGroup {
  * for the visible subset; here we only summarise the constellations.
  */
 export async function getSatelliteGroups(): Promise<SatelliteGroup[]> {
-  return cached('celestrak:groups', 21_600, async () => {
+  return cachedSwr('celestrak:groups', 21_600, 86_400, async () => {
     const groups: { id: string; label: string; description: string }[] = [
       { id: 'stations', label: 'Space stations', description: 'ISS, CSS and crewed vehicles' },
       { id: 'starlink', label: 'Starlink', description: 'SpaceX broadband constellation' },
@@ -220,7 +220,7 @@ export async function getTleSet(
   limit = 120,
 ): Promise<{ name: string; line1: string; line2: string }[]> {
   const key = cacheKey('celestrak:tle', { group, limit });
-  return cached(key, 10_800, async () => {
+  return cachedSwr(key, 10_800, 43_200, async () => {
     try {
       const text = await fetchUpstream<string>(
         `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=tle`,

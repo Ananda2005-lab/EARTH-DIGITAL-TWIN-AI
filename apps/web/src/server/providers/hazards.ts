@@ -1,7 +1,8 @@
 import type { BBox, HazardEvent, HazardFeed, HazardKind, HazardSeverity } from '@edt/shared';
 import { HAZARD_SEVERITY_ORDER, bboxContains } from '@edt/shared';
+import { api } from '@/lib/api/client';
 import { buildUrl, fetchText, fetchUpstream, parseCsv } from '../http';
-import { cached, cacheKey } from '../cache';
+import { cachedSwr, cacheKey } from '../cache';
 
 // ── USGS earthquakes ─────────────────────────────────────────────────────────
 
@@ -38,8 +39,9 @@ export async function getEarthquakes(
 ): Promise<HazardEvent[]> {
   const { hours = 24, minMagnitude = 1.5, bbox, limit = 1000 } = options;
   const key = cacheKey('usgs:quakes', { hours, minMagnitude, limit });
-  const events = await cached(key, 300, async () => {
-    const start = new Date(Date.now() - hours * 3_600_000).toISOString();
+  const events = await cachedSwr(key, 300, 1800, async () => {
+    const bucketedNow = Math.floor(Date.now() / 300_000) * 300_000;
+    const start = new Date(bucketedNow - hours * 3_600_000).toISOString();
     const url = buildUrl('https://earthquake.usgs.gov/fdsnws/event/1/query', {
       format: 'geojson',
       starttime: start,
@@ -110,7 +112,7 @@ export async function getEonetEvents(
 ): Promise<HazardEvent[]> {
   const { days = 30, limit = 500 } = options;
   const key = cacheKey('eonet:events', { days, limit });
-  return cached(key, 1800, async () => {
+  return cachedSwr(key, 1800, 7200, async () => {
     const url = buildUrl('https://eonet.gsfc.nasa.gov/api/v3/events', {
       days,
       limit,
@@ -192,7 +194,7 @@ export async function getWildfires(
   const { bbox = [-180, -90, 180, 90] as BBox, days = 1, limit = 2000 } = options;
   const area = `${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]}`;
   const key = cacheKey('firms:fires', { area, days });
-  const events = await cached(key, 900, async () => {
+  const events = await cachedSwr(key, 900, 3600, async () => {
     const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${apiKey}/VIIRS_SNPP_NRT/${area}/${days}`;
     const csv = await fetchText(url, { provider: 'NASA FIRMS', revalidate: 900, retries: 1 });
     return parseCsv(csv)
@@ -261,7 +263,7 @@ const GDACS_ALERT_SEVERITY: Record<string, HazardSeverity> = {
 export async function getGdacsEvents(options: { limit?: number } = {}): Promise<HazardEvent[]> {
   const { limit = 300 } = options;
   const key = cacheKey('gdacs:events', { limit });
-  return cached(key, 1800, async () => {
+  return cachedSwr(key, 1800, 7200, async () => {
     const url = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP';
     try {
       const raw = await fetchUpstream<{ features: GdacsFeature[] }>(url, {
@@ -321,91 +323,113 @@ export interface HazardFetchOptions {
  */
 export async function getHazardFeed(options: HazardFetchOptions = {}): Promise<HazardFeed> {
   const { kinds, bbox, hours = 24, minMagnitude, minSeverity, limit = 800 } = options;
-  const wants = (kind: HazardKind) => !kinds || kinds.length === 0 || kinds.includes(kind);
+  const feedKey = cacheKey('hazards:fused', {
+    kinds: kinds?.join(','),
+    bbox: bbox?.join(','),
+    hours,
+    minMagnitude,
+    minSeverity,
+    limit,
+  });
 
-  const tasks: Promise<HazardEvent[]>[] = [];
-  if (wants('earthquake'))
-    tasks.push(getEarthquakes({ hours, minMagnitude, bbox }).catch(() => []));
-  if (wants('wildfire')) tasks.push(getWildfires({ bbox }).catch(() => []));
-  if (
-    wants('volcano') ||
-    wants('cyclone') ||
-    wants('flood') ||
-    wants('drought') ||
-    wants('landslide')
-  ) {
-    tasks.push(getEonetEvents({ days: Math.max(1, Math.ceil(hours / 24)) }).catch(() => []));
-    tasks.push(getGdacsEvents().catch(() => []));
-  }
+  return cachedSwr(feedKey, 180, 900, async () => {
+    try {
+      return await api<HazardFeed>('/hazards', {
+        query: {
+          kinds: kinds?.join(','),
+          bbox: bbox?.join(','),
+          hours,
+          minMagnitude,
+          minSeverity,
+          limit,
+        },
+        revalidate: 180,
+        signal: AbortSignal.timeout(4500),
+      });
+    } catch {
+      // API gateway unreachable — fall back to direct upstream fusion so SSR still renders.
+    }
 
-  const results = await Promise.all(tasks);
-  const seen = new Set<string>();
-  const seenIds = new Set<string>();
-<<<<<<< HEAD
-  const seenTitles = new Set<string>();
-  const normaliseTitle = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-=======
->>>>>>> 005c357b565eaf6ff99b0cc04ff8ed07cf1d64a0
-  let events = results
-    .flat()
-    // Sort first so the most severe variant of a duplicated event survives.
-    .sort((a, b) => {
-      const severityDelta =
-        HAZARD_SEVERITY_ORDER.indexOf(b.severity) - HAZARD_SEVERITY_ORDER.indexOf(a.severity);
-      if (severityDelta !== 0) return severityDelta;
-      return new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime();
-    })
-    .filter((event) => {
-      if (!wants(event.kind)) return false;
-      if (bbox && !bboxContains(bbox, event.location)) return false;
-      if (
-        minSeverity &&
-        HAZARD_SEVERITY_ORDER.indexOf(event.severity) < HAZARD_SEVERITY_ORDER.indexOf(minSeverity)
-      ) {
-        return false;
-      }
-<<<<<<< HEAD
-      // Exact-id duplicates (GDACS re-lists the same eventid per episode).
-      if (seenIds.has(event.id)) return false;
-      seenIds.add(event.id);
-      // Same physical event reported by multiple providers under slightly
-      // different coordinates/timestamps: collapse on kind + normalised title.
-      // FIRMS fire points are excluded — their titles are generic
-      // ("Active fire · 80 MW") and each point is a distinct detection.
-      if (!event.id.startsWith('fire:')) {
-        const titleKey = `${event.kind}:${normaliseTitle(event.title)}`;
-        if (seenTitles.has(titleKey)) return false;
-        seenTitles.add(titleKey);
-      }
-      // Spatial/time bucket: catches remaining duplicates with fuzzy titles.
-=======
-      // A provider returning the same eventid twice would produce duplicate
-      // React keys downstream, so hard-dedupe on the canonical id first.
-      if (seenIds.has(event.id)) return false;
-      seenIds.add(event.id);
-      // De-duplicate the same physical event reported by multiple providers.
->>>>>>> 005c357b565eaf6ff99b0cc04ff8ed07cf1d64a0
-      // Coerced with `Number(...)` because upstream JSON (GDACS in particular)
-      // does not always guarantee numeric types for coordinate fields.
-      const lat = Number(event.location.lat).toFixed(1);
-      const lng = Number(event.location.lng).toFixed(1);
-      const bucket = `${event.kind}:${lat}:${lng}:${event.startedAt.slice(0, 13)}`;
-      if (seen.has(bucket)) return false;
-      seen.add(bucket);
-      return true;
-    });
+    const wants = (kind: HazardKind) => !kinds || kinds.length === 0 || kinds.includes(kind);
 
-  const total = events.length;
-  events = events.slice(0, limit);
+    const tasks: Promise<HazardEvent[]>[] = [];
+    if (wants('earthquake'))
+      tasks.push(getEarthquakes({ hours, minMagnitude, bbox }).catch(() => []));
+    if (wants('wildfire')) tasks.push(getWildfires({ bbox }).catch(() => []));
+    if (
+      wants('volcano') ||
+      wants('cyclone') ||
+      wants('flood') ||
+      wants('drought') ||
+      wants('landslide')
+    ) {
+      tasks.push(getEonetEvents({ days: Math.max(1, Math.ceil(hours / 24)) }).catch(() => []));
+      tasks.push(getGdacsEvents().catch(() => []));
+    }
 
-  return {
-    events,
-    total,
-    window: {
-      from: new Date(Date.now() - hours * 3_600_000).toISOString(),
-      to: new Date().toISOString(),
-    },
-    attribution: 'USGS · NASA EONET · NASA FIRMS · GDACS',
-    fetchedAt: new Date().toISOString(),
-  };
+    const results = await Promise.all(tasks);
+    const seen = new Set<string>();
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
+    const normaliseTitle = (title: string) =>
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    let events = results
+      .flat()
+      // Sort first so the most severe variant of a duplicated event survives.
+      .sort((a, b) => {
+        const severityDelta =
+          HAZARD_SEVERITY_ORDER.indexOf(b.severity) - HAZARD_SEVERITY_ORDER.indexOf(a.severity);
+        if (severityDelta !== 0) return severityDelta;
+        return new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime();
+      })
+      .filter((event) => {
+        if (!wants(event.kind)) return false;
+        if (bbox && !bboxContains(bbox, event.location)) return false;
+        if (
+          minSeverity &&
+          HAZARD_SEVERITY_ORDER.indexOf(event.severity) < HAZARD_SEVERITY_ORDER.indexOf(minSeverity)
+        ) {
+          return false;
+        }
+        // Exact-id duplicates (GDACS re-lists the same eventid per episode), so
+        // hard-dedupe on the canonical id first.
+        if (seenIds.has(event.id)) return false;
+        seenIds.add(event.id);
+        // Same physical event reported by multiple providers under slightly
+        // different coordinates/timestamps: collapse on kind + normalised title.
+        // FIRMS fire points are excluded — their titles are generic
+        // ("Active fire · 80 MW") and each point is a distinct detection.
+        if (!event.id.startsWith('fire:')) {
+          const titleKey = `${event.kind}:${normaliseTitle(event.title)}`;
+          if (seenTitles.has(titleKey)) return false;
+          seenTitles.add(titleKey);
+        }
+        // Spatial/time bucket: catches remaining duplicates with fuzzy titles.
+        // Coerced with `Number(...)` because upstream JSON (GDACS in particular)
+        // does not always guarantee numeric types for coordinate fields.
+        const lat = Number(event.location.lat).toFixed(1);
+        const lng = Number(event.location.lng).toFixed(1);
+        const bucket = `${event.kind}:${lat}:${lng}:${event.startedAt.slice(0, 13)}`;
+        if (seen.has(bucket)) return false;
+        seen.add(bucket);
+        return true;
+      });
+
+    const total = events.length;
+    events = events.slice(0, limit);
+
+    return {
+      events,
+      total,
+      window: {
+        from: new Date(Date.now() - hours * 3_600_000).toISOString(),
+        to: new Date().toISOString(),
+      },
+      attribution: 'USGS · NASA EONET · NASA FIRMS · GDACS',
+      fetchedAt: new Date().toISOString(),
+    };
+  });
 }

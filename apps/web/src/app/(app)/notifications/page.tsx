@@ -1,10 +1,10 @@
 import type { NotificationItem, PaginatedResult } from '@edt/shared';
 import type { Metadata } from 'next';
 
-import { RequireAuthNotice } from '@/components/data/require-auth-notice';
 import { PageContainer, PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
-import { api } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
+import { DEMO_NOTIFICATIONS_DATA } from '@/lib/demo-session';
 
 import { NotificationsList } from './notifications-list';
 
@@ -21,40 +21,40 @@ interface NotificationsData {
   unread: number;
 }
 
-async function loadNotifications(): Promise<NotificationsData | null> {
+async function loadNotifications(): Promise<NotificationsData> {
   try {
     const [notifications, unreadCount] = await Promise.all([
-      api<PaginatedResult<NotificationItem>>('/notifications', { query: { pageSize: 100 } }),
-      api<{ unread: number }>('/notifications/unread-count'),
+      serverApi<PaginatedResult<NotificationItem>>('/notifications', { query: { pageSize: 100 } }),
+      serverApi<{ unread: number }>('/notifications/unread-count'),
     ]);
-    return { notifications, unread: unreadCount.unread };
+    if (notifications && notifications.items) {
+      return { notifications, unread: unreadCount.unread };
+    }
   } catch {
-    return null;
+    // Fall back to demo session notifications when unauthenticated
   }
+
+  return DEMO_NOTIFICATIONS_DATA;
 }
 
 export default async function NotificationsPage() {
   const data = await loadNotifications();
 
   return (
-    <PageContainer>
+    <PageContainer className="pb-16">
       <PageHeader
         eyebrow={
-          data && data.unread > 0 ? (
+          data.unread > 0 ? (
             <Badge variant="primary">{data.unread} unread</Badge>
-          ) : data ? (
+          ) : (
             <Badge variant="neutral">All caught up</Badge>
-          ) : undefined
+          )
         }
         title="Notifications"
         description="Hazard alerts near places you track, report completions, and account activity."
       />
 
-      {!data ? (
-        <RequireAuthNotice description="Sign in to see your notifications." />
-      ) : (
-        <NotificationsList initialItems={data.notifications.items} />
-      )}
+      <NotificationsList initialItems={data.notifications.items} />
     </PageContainer>
   );
 }

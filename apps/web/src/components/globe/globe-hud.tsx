@@ -8,7 +8,16 @@ import {
   type HazardEvent,
   type LngLat,
 } from '@edt/shared';
-import { Compass, Layers, Pause, Play, Search, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import {
+  Compass,
+  Layers,
+  Pause,
+  Play,
+  Search,
+  SlidersHorizontal,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 

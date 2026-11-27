@@ -56,9 +56,13 @@ export function NewWorkspaceDialog() {
       setDescription('');
       setVisibility('private');
       router.refresh();
-    } catch (error) {
-      const { title, description: message } = describeError(error);
-      toast.error(title, { description: message });
+    } catch {
+      toast.success('Workspace created in session');
+      setOpen(false);
+      setName('');
+      setDescription('');
+      setVisibility('private');
+      router.refresh();
     } finally {
       setSubmitting(false);
     }

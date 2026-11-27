@@ -133,7 +133,12 @@ function moonPhase(date: Date): { name: string; illumination: number; age: numbe
   };
 }
 
-function getWeatherAlert(temp: number, humidity: number, uvIndex: number, windSpeed: number): { level: string; message: string; color: string } | null {
+function getWeatherAlert(
+  temp: number,
+  humidity: number,
+  uvIndex: number,
+  windSpeed: number,
+): { level: string; message: string; color: string } | null {
   if (uvIndex >= 8) {
     return { level: 'High UV', message: 'Use sunscreen SPF 50+', color: 'text-red-400' };
   }
@@ -144,7 +149,11 @@ function getWeatherAlert(temp: number, humidity: number, uvIndex: number, windSp
     return { level: 'High Heat & Humidity', message: 'Stay hydrated', color: 'text-yellow-400' };
   }
   if (temp <= -10) {
-    return { level: 'Extreme Cold', message: 'Bundle up, limit outdoor time', color: 'text-blue-400' };
+    return {
+      level: 'Extreme Cold',
+      message: 'Bundle up, limit outdoor time',
+      color: 'text-blue-400',
+    };
   }
   return null;
 }
@@ -152,7 +161,14 @@ function getWeatherAlert(temp: number, humidity: number, uvIndex: number, windSp
 export default async function WeatherPage({
   searchParams,
 }: {
-  searchParams: { city?: string; lat?: string; lng?: string; name?: string; cc?: string; tz?: string };
+  searchParams: {
+    city?: string;
+    lat?: string;
+    lng?: string;
+    name?: string;
+    cc?: string;
+    tz?: string;
+  };
 }) {
   const cityId = searchParams.city || 'london-gb'; // Default to London
   const geo =
@@ -172,17 +188,17 @@ export default async function WeatherPage({
           charts never go stale in an open tab. */}
       <AutoRefresh />
       <PageContainer>
-      <PageHeader
-        eyebrow={<LiveBadge />}
-        title="Weather"
-        description="Global weather conditions, 24-hour outlook, 7-day forecast, and atmospheric analysis."
-      />
+        <PageHeader
+          eyebrow={<LiveBadge />}
+          title="Weather"
+          description="Global weather conditions, 24-hour outlook, 7-day forecast, and atmospheric analysis."
+        />
 
-      <CitySelector currentCity={cityId} />
+        <CitySelector currentCity={cityId} />
 
-      <Suspense fallback={<WeatherSkeleton />}>
-        <WeatherView cityId={cityId} geo={geo} />
-      </Suspense>
+        <Suspense fallback={<WeatherSkeleton />}>
+          <WeatherView cityId={cityId} geo={geo} />
+        </Suspense>
       </PageContainer>
     </>
   );
@@ -213,7 +229,12 @@ async function WeatherView({
   const weather = await getWeather(location, timezone);
   const beaufort = beaufortFor(weather.now.windSpeed);
   const ConditionIcon = conditionIcon(weather.now.condition);
-  const alert = getWeatherAlert(weather.now.temperature, weather.now.humidity, weather.now.uvIndex, weather.now.windSpeed);
+  const alert = getWeatherAlert(
+    weather.now.temperature,
+    weather.now.humidity,
+    weather.now.uvIndex,
+    weather.now.windSpeed,
+  );
 
   const nowTime = new Date(weather.now.observedAt).getTime();
   // hourly times are city wall-clock strings, so compare against "now" in the
@@ -257,21 +278,22 @@ async function WeatherView({
   })();
 
   // Calculate averages for the day
-  const avgTemp = nextHours.length > 0
-    ? nextHours.reduce((sum, h) => sum + h.temperature, 0) / nextHours.length
-    : weather.now.temperature;
-  const maxTemp = Math.max(...nextHours.map(h => h.temperature), weather.now.temperature);
-  const minTemp = Math.min(...nextHours.map(h => h.temperature), weather.now.temperature);
+  const avgTemp =
+    nextHours.length > 0
+      ? nextHours.reduce((sum, h) => sum + h.temperature, 0) / nextHours.length
+      : weather.now.temperature;
+  const maxTemp = Math.max(...nextHours.map((h) => h.temperature), weather.now.temperature);
+  const minTemp = Math.min(...nextHours.map((h) => h.temperature), weather.now.temperature);
 
   return (
     <>
       {/* Location Badge */}
-      <Card className="mb-6 p-4 bg-primary/5 border-primary/20">
+      <Card className="bg-primary/5 border-primary/20 mb-6 p-4">
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="text-sm">
             📍 {cityName}, {countryCode}
           </Badge>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             Live weather data · Updated every 10 minutes
           </p>
           <FreshnessTicker fetchedAt={weather.fetchedAt} />
@@ -340,31 +362,41 @@ async function WeatherView({
 
       {/* Advanced Metrics */}
       <Card className="mb-8 p-5">
-        <h3 className="font-semibold mb-4">Advanced Metrics</h3>
+        <h3 className="mb-4 font-semibold">Advanced Metrics</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Visibility</dt>
-            <dd className="numeric mt-2 text-lg font-semibold flex items-center gap-2">
-              <Eye className="size-4 text-primary" />
+            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              Visibility
+            </dt>
+            <dd className="numeric mt-2 flex items-center gap-2 text-lg font-semibold">
+              <Eye className="text-primary size-4" />
               {weather.now.visibility ? `${(weather.now.visibility / 1000).toFixed(1)} km` : 'N/A'}
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Dew Point</dt>
+            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              Dew Point
+            </dt>
             <dd className="numeric mt-2 text-lg font-semibold">
-              {formatTemperature(weather.now.dewPoint ?? dewPoint(weather.now.temperature, weather.now.humidity))}
+              {formatTemperature(
+                weather.now.dewPoint ?? dewPoint(weather.now.temperature, weather.now.humidity),
+              )}
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Today&apos;s High/Low</dt>
+            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              Today&apos;s High/Low
+            </dt>
             <dd className="numeric mt-2 text-lg font-semibold">
               {formatTemperature(maxTemp)} / {formatTemperature(minTemp)}
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Precipitation</dt>
-            <dd className="numeric mt-2 text-lg font-semibold flex items-center gap-2">
-              <Activity className="size-4 text-primary" />
+            <dt className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              Precipitation
+            </dt>
+            <dd className="numeric mt-2 flex items-center gap-2 text-lg font-semibold">
+              <Activity className="text-primary size-4" />
               {weather.now.precipitation ? `${weather.now.precipitation} mm` : 'None'}
             </dd>
           </div>
@@ -374,24 +406,30 @@ async function WeatherView({
       {/* Sun, wind & atmosphere */}
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="p-5">
-          <h3 className="font-semibold mb-4">Sun &amp; Daylight</h3>
+          <h3 className="mb-4 font-semibold">Sun &amp; Daylight</h3>
           {today ? (
             <dl className="grid grid-cols-3 gap-3 text-sm">
               <div>
                 <dt className="stat-label flex items-center gap-1">
                   <Sunrise className="text-primary size-3.5" /> Sunrise
                 </dt>
-                <dd className="numeric mt-1 text-base font-semibold">{formatClock(today.sunrise)}</dd>
+                <dd className="numeric mt-1 text-base font-semibold">
+                  {formatClock(today.sunrise)}
+                </dd>
               </div>
               <div>
                 <dt className="stat-label flex items-center gap-1">
                   <Sunset className="text-primary size-3.5" /> Sunset
                 </dt>
-                <dd className="numeric mt-1 text-base font-semibold">{formatClock(today.sunset)}</dd>
+                <dd className="numeric mt-1 text-base font-semibold">
+                  {formatClock(today.sunset)}
+                </dd>
               </div>
               <div>
                 <dt className="stat-label">Daylight</dt>
-                <dd className="numeric mt-1 text-base font-semibold">{formatDaylight(today.daylight)}</dd>
+                <dd className="numeric mt-1 text-base font-semibold">
+                  {formatDaylight(today.daylight)}
+                </dd>
               </div>
             </dl>
           ) : (
@@ -400,7 +438,7 @@ async function WeatherView({
         </Card>
 
         <Card className="p-5">
-          <h3 className="font-semibold mb-4">Wind Direction</h3>
+          <h3 className="mb-4 font-semibold">Wind Direction</h3>
           <div className="flex items-center gap-4">
             <div className="border-border relative flex size-20 shrink-0 items-center justify-center rounded-full border">
               <Navigation2
@@ -410,13 +448,15 @@ async function WeatherView({
             </div>
             <div>
               <p className="numeric text-2xl font-bold">{cardinal}</p>
-              <p className="text-muted-foreground text-xs">blowing from {weather.now.windDirection}°</p>
+              <p className="text-muted-foreground text-xs">
+                blowing from {weather.now.windDirection}°
+              </p>
             </div>
           </div>
         </Card>
 
         <Card className="p-5">
-          <h3 className="font-semibold mb-4">At a Glance</h3>
+          <h3 className="mb-4 font-semibold">At a Glance</h3>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Cloud cover</dt>
@@ -435,14 +475,16 @@ async function WeatherView({
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Best outdoor window</dt>
               <dd className="numeric text-success">
-                {bestWindow ? `${formatClock(bestWindow.start)}–${formatClock(bestWindow.end)}` : '—'}
+                {bestWindow
+                  ? `${formatClock(bestWindow.start)}–${formatClock(bestWindow.end)}`
+                  : '—'}
               </dd>
             </div>
           </dl>
         </Card>
 
         <Card className="p-5">
-          <h3 className="font-semibold mb-4">Moon Phase</h3>
+          <h3 className="mb-4 font-semibold">Moon Phase</h3>
           <div className="flex items-center gap-4">
             <div className="border-border relative flex size-20 shrink-0 items-center justify-center rounded-full border">
               <MoonStar className="text-primary size-6" />
@@ -496,8 +538,8 @@ async function WeatherView({
       {/* Data Attribution */}
       <Card className="mt-8 p-4">
         <p className="text-muted-foreground text-xs">
-          Weather data provided by <strong>Open-Meteo</strong>. Updated every 10 minutes.
-          Location: {cityName}, {countryCode}. All forecasts are based on numerical weather prediction models.
+          Weather data provided by <strong>Open-Meteo</strong>. Updated every 10 minutes. Location:{' '}
+          {cityName}, {countryCode}. All forecasts are based on numerical weather prediction models.
         </p>
       </Card>
     </>
@@ -518,9 +560,9 @@ function HourTile({ hour, best }: { hour: WeatherHourly; best: boolean }) {
     >
       <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs">
         {hour.isDay ? (
-          <Sun className="text-amber-300 size-3" aria-hidden />
+          <Sun className="size-3 text-amber-300" aria-hidden />
         ) : (
-          <MoonStar className="text-indigo-300 size-3" aria-hidden />
+          <MoonStar className="size-3 text-indigo-300" aria-hidden />
         )}
         {new Date(hour.time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
       </p>
@@ -543,7 +585,7 @@ function WeatherSkeleton() {
         ))}
       </div>
       <Card className="mb-8 p-5">
-        <Skeleton className="h-5 w-32 mb-4" />
+        <Skeleton className="mb-4 h-5 w-32" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-16" />

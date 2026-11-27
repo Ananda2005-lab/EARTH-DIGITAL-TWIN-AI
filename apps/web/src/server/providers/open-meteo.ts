@@ -14,8 +14,9 @@ import {
   type WeatherDaily,
   type WeatherHourly,
 } from '@edt/shared';
+import { api } from '@/lib/api/client';
 import { buildUrl, fetchUpstream } from '../http';
-import { cached, cacheKey } from '../cache';
+import { cached, cachedSwr, cacheKey } from '../cache';
 import { linearRegression } from '@/lib/utils';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -45,7 +46,17 @@ export async function getWeather(point: LngLat, timezone = 'auto'): Promise<Weat
     lng: round(point.lng),
     timezone,
   });
-  return cached(key, 600, async () => {
+  return cachedSwr(key, 300, 1800, async () => {
+    try {
+      return await api<WeatherBundle>('/weather', {
+        query: { lng: point.lng, lat: point.lat, timezone },
+        revalidate: 600,
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // API gateway unreachable — fall back directly to Open-Meteo.
+    }
+
     const url = buildUrl(FORECAST_URL, {
       latitude: point.lat,
       longitude: point.lng,
@@ -181,7 +192,17 @@ function mapDaily(daily?: Record<string, (number | string)[]>): WeatherDaily[] {
 /** CAMS air quality with EPA AQI recomputed from raw concentrations. */
 export async function getAirQuality(point: LngLat, timezone = 'auto'): Promise<AirQualityBundle> {
   const key = cacheKey('open-meteo:aqi', { lat: round(point.lat), lng: round(point.lng) });
-  return cached(key, 1800, async () => {
+  return cachedSwr(key, 600, 3600, async () => {
+    try {
+      return await api<AirQualityBundle>('/environment/air-quality', {
+        query: { lng: point.lng, lat: point.lat, timezone },
+        revalidate: 1800,
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // API gateway unreachable — fall back directly to Open-Meteo.
+    }
+
     const url = buildUrl(AIR_QUALITY_URL, {
       latitude: point.lat,
       longitude: point.lng,
@@ -285,7 +306,17 @@ export async function getClimate(point: LngLat): Promise<ClimateBundle> {
     lat: round(point.lat, 1),
     lng: round(point.lng, 1),
   });
-  return cached(key, 86_400, async () => {
+  return cachedSwr(key, 43_200, 172_800, async () => {
+    try {
+      return await api<ClimateBundle>('/environment/climate', {
+        query: { lng: point.lng, lat: point.lat },
+        revalidate: 86_400,
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // API gateway unreachable — fall back directly to Open-Meteo.
+    }
+
     const normalsUrl = buildUrl(ARCHIVE_URL, {
       latitude: point.lat,
       longitude: point.lng,

@@ -30,7 +30,7 @@ export function LayerPanel({
   onToggle: (id: string) => void;
 }) {
   return (
-    <Card className="animate-fade-in-up absolute right-4 top-20 z-overlay max-h-[calc(100vh-12rem)] w-72 overflow-y-auto p-3">
+    <Card className="animate-fade-in-up z-overlay absolute right-4 top-20 max-h-[calc(100vh-12rem)] w-72 overflow-y-auto p-3">
       <h3 className="display-tight px-1 pb-2 text-sm">Map layers</h3>
       {LAYER_CATEGORY_ORDER.map((category) => {
         const layers = LAYERS.filter((layer) => layer.category === category);
@@ -93,6 +93,7 @@ function LayerRow({
         <Switch
           checked={enabled}
           onCheckedChange={() => onToggle(layer.id)}
+          onClick={(event) => event.stopPropagation()}
           aria-label={`Toggle ${layer.label} layer`}
         />
       )}

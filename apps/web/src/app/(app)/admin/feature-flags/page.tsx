@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin · Feature Flags',
@@ -22,7 +23,7 @@ async function loadFlags(): Promise<
   { ok: true; flags: FeatureFlag[] } | { ok: false; forbidden: boolean }
 > {
   try {
-    const flags = await api<FeatureFlag[]>('/admin/feature-flags');
+    const flags = await serverApi<FeatureFlag[]>('/admin/feature-flags');
     return { ok: true, flags };
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {

@@ -2,31 +2,29 @@
  * Equirectangular texture for each basemap id in `@edt/shared`'s `BASEMAPS`.
  *
  * `LayerDefinition.urlTemplate` is an XYZ tile template meant for a 2D map
- * (MapLibre); the 3D globe instead wraps one whole-earth image per basemap
- * around the sphere. Three.js's own example asset CDN hosts a well-known,
- * always-available Blue Marble derivative, so most basemaps map to that; night
- * lights uses NASA's Black Marble instead since it needs to actually look dark.
- * Both URLs were verified to resolve with a 200 before being hardcoded here.
+ * (MapLibre); the 3D globe instead wraps one whole-earth equirectangular texture
+ * around the sphere. Textures are bundled under `public/textures/` so basemaps
+ * load instantaneously and never break due to flaky external CDN servers.
  */
-const THREE_EXAMPLES = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@dev/examples/textures/planets';
-const NASA_VISIBLE_EARTH = 'https://eoimages.gsfc.nasa.gov/images/imagerecords';
+const EARTH_ATMOS = '/textures/earth-atmos.jpg';
+const EARTH_DAY = '/textures/earth-day.jpg';
+const EARTH_NIGHT = '/textures/earth-night.jpg';
+const EARTH_LIGHTS = '/textures/earth-lights.png';
 
-const DAY_TEXTURE = `${THREE_EXAMPLES}/earth_atmos_2048.jpg`;
-const NIGHT_LIGHTS_TEXTURE = `${THREE_EXAMPLES}/earth_lights_2048.png`;
-const TOPO_BATHY_TEXTURE = `${NASA_VISIBLE_EARTH}/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg`;
+export const EARTH_NORMAL_TEXTURE = '/textures/earth-normal.jpg';
 
 export const GLOBE_TEXTURES: Record<string, string> = {
-  satellite: DAY_TEXTURE,
-  hybrid: DAY_TEXTURE,
-  street: DAY_TEXTURE,
-  light: TOPO_BATHY_TEXTURE,
-  dark: DAY_TEXTURE,
-  terrain: TOPO_BATHY_TEXTURE,
-  ocean: TOPO_BATHY_TEXTURE,
-  night_lights: NIGHT_LIGHTS_TEXTURE,
+  satellite: EARTH_ATMOS,
+  hybrid: EARTH_ATMOS,
+  street: EARTH_DAY,
+  light: EARTH_DAY,
+  dark: EARTH_NIGHT,
+  terrain: EARTH_DAY,
+  ocean: EARTH_ATMOS,
+  night_lights: EARTH_LIGHTS,
 };
 
-export const DEFAULT_GLOBE_TEXTURE = DAY_TEXTURE;
+export const DEFAULT_GLOBE_TEXTURE = EARTH_ATMOS;
 
 export function textureForBasemap(basemapId: string): string {
   return GLOBE_TEXTURES[basemapId] ?? DEFAULT_GLOBE_TEXTURE;

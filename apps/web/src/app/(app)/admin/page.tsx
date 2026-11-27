@@ -9,7 +9,8 @@ import { PageHeader, Section } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { serverApi } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: 'Admin Overview',
@@ -42,7 +43,7 @@ async function loadOverview(): Promise<
   { ok: true; dashboard: AdminDashboard } | { ok: false; forbidden: boolean }
 > {
   try {
-    const dashboard = await api<AdminDashboard>('/admin/overview');
+    const dashboard = await serverApi<AdminDashboard>('/admin/overview');
     return { ok: true, dashboard };
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {

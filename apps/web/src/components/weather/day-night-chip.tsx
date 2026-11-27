@@ -49,9 +49,9 @@ export function DayNightChip({
   return (
     <span className="text-muted-foreground ml-auto flex items-center gap-1.5 text-sm">
       {isDay ? (
-        <Sun className="text-amber-300 size-4" aria-hidden />
+        <Sun className="size-4 text-amber-300" aria-hidden />
       ) : (
-        <MoonStar className="text-indigo-300 size-4" aria-hidden />
+        <MoonStar className="size-4 text-indigo-300" aria-hidden />
       )}
       {isDay ? 'Daytime now' : 'Night now'}
     </span>

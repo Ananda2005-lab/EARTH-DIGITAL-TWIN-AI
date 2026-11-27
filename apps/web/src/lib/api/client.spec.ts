@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ApiError,
-  api,
-  apiMaybe,
-  apiRequest,
-  buildQuery,
-  describeError,
-} from './client';
+import { ApiError, api, apiMaybe, apiRequest, buildQuery, describeError } from './client';
 import type { ApiErrorBody } from '@edt/shared';
 
 describe('buildQuery', () => {
@@ -97,7 +90,11 @@ describe('apiRequest', () => {
   });
 
   it('serialises a JSON body and bearer token', async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: null }) } as Response);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: null }),
+    } as Response);
     await apiRequest('/login', { method: 'POST', body: { user: 1 }, accessToken: 'tok' });
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(init.method).toBe('POST');
@@ -111,7 +108,9 @@ describe('api / apiMaybe', () => {
   it('api returns just the payload', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: 7 }) } as Response),
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: 7 }) } as Response),
     );
     await expect(api('/n')).resolves.toBe(7);
     vi.unstubAllGlobals();
@@ -133,12 +132,13 @@ describe('api / apiMaybe', () => {
 
 describe('describeError', () => {
   it('maps known error codes to copy', () => {
-    expect(describeError(new ApiError({ status: 401, message: 'x', code: 'UNAUTHORISED' })).title).toBe(
-      'Session expired',
-    );
-    expect(describeError(new ApiError({ status: 503, message: 'x', code: 'UPSTREAM_UNAVAILABLE' })).title).toBe(
-      'Data provider unavailable',
-    );
+    expect(
+      describeError(new ApiError({ status: 401, message: 'x', code: 'UNAUTHORISED' })).title,
+    ).toBe('Session expired');
+    expect(
+      describeError(new ApiError({ status: 503, message: 'x', code: 'UPSTREAM_UNAVAILABLE' }))
+        .title,
+    ).toBe('Data provider unavailable');
   });
 
   it('falls back for unknown errors', () => {

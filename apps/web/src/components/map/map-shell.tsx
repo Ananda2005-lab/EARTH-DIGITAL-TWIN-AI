@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  formatDistance,
-  formatSpeed,
-  getBasemap,
-  getLayer,
-} from '@edt/shared';
+import { formatDistance, formatSpeed, getBasemap, getLayer } from '@edt/shared';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as React from 'react';
@@ -142,7 +137,9 @@ export function MapShell({ data }: { data: MapData }) {
       });
     }
 
-    loadCountryOutlines().then(setOutlines).catch(() => setOutlines([]));
+    loadCountryOutlines()
+      .then(setOutlines)
+      .catch(() => setOutlines([]));
     void ensureOmProtocol();
 
     return () => {
